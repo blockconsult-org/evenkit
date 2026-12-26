@@ -56,7 +56,7 @@ test("onboarding failure and tour controls follow locale while host step content
   await expect(onboarding.getByRole("alert")).toHaveText("Der Schritt konnte nicht abgeschlossen werden.");
   await expect(onboarding.getByRole("heading", { name: "Setup example" })).toBeVisible();
   const launcher = onboarding.getByRole("button", { name: "Einführung starten" });
-  await launcher.click();
+  await launcher.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Your workspace" });
   await expect(dialog).toHaveAttribute("dir", "rtl");
   await expect(dialog).toContainText("Schritt 1 von 1");

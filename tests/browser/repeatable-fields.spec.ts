@@ -122,7 +122,8 @@ test("row limits and read-only or disabled fields retain native form semantics",
   const name = form.getByRole("textbox", { name: "Name", exact: true });
   await expect(name).toHaveAttribute("readonly", "");
   expect(await form.evaluate(node => new FormData(node as HTMLFormElement).get("contacts[contact-1][name]"))).toBe("Alex Morgan");
-  await page.getByRole("button", { name: "Disable contacts", exact: true }).click();
+  await page.getByRole("button", { name: "Disable contacts", exact: true }).press("Enter");
+  await expect(page.getByRole("button", { name: "Enable contacts", exact: true })).toBeVisible();
   await expect(name).toBeDisabled();
   expect(await form.evaluate(node => new FormData(node as HTMLFormElement).has("contacts[contact-1][name]"))).toBe(false);
 });

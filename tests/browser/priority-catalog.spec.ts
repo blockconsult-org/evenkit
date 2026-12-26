@@ -2,6 +2,10 @@ import { expect, test } from "@playwright/test";
 import { entries } from "../../apps/catalog/src/catalog-data.js";
 import { themeNames } from "@evenkit/tokens";
 
+// Each route has its own page and theme state. Share the route checks between
+// the existing workers so one worker doesn't have to finish the entire catalog.
+test.describe.configure({ mode: "parallel" });
+
 // Package/type checks cannot detect long labels escaping a themed page or a
 // missing lazy preview. Exercise every catalog route at the contract widths.
 for (const entry of entries) {
