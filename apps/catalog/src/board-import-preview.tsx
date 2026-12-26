@@ -42,13 +42,12 @@ function ProjectBoardExample() {
   const [failNext, setFailNext] = useState(false);
   const fail = useRef(false);
   return <Stack gap="6">
-    <Inline justify="between"><p>Plan the release. Changes are saved in this browser.</p><Badge size="sm" variant="outline">Project board example</Badge></Inline>
     <KanbanBoard key={version} title="Workspace release" defaultColumns={saved} renderItem={item => <><p>{item.description}</p><Inline justify="between" gap="2"><Badge size="sm">{item.tags?.[0]}</Badge>{item.tags?.[1] && <Inline gap="2"><Avatar name={item.tags[1]} size="sm" decorative /><span style={{ fontSize: "var(--pk-font-size-xs)", color: "var(--pk-color-fg-muted)" }}>{item.tags[1]}</span></Inline>}</Inline></>} onSave={async (columns, { signal }) => {
       await delay(signal);
       if (fail.current) { fail.current = false; setFailNext(false); throw new Error("The project service is unavailable."); }
       localStorage.setItem(boardStorageKey, JSON.stringify(columns));
     }} />
-    <Stack gap="2"><Inline gap="2"><Button size="sm" variant="outline" onClick={() => { fail.current = true; setFailNext(true); }}>Fail next board save</Button><Button size="sm" variant="ghost" onClick={() => { localStorage.removeItem(boardStorageKey); setSaved(initialColumns); setVersion(value => value + 1); fail.current = false; setFailNext(false); }}>Reset example board</Button></Inline>{failNext && <p role="status">The next move will fail so you can check rollback.</p>}</Stack>
+    <Stack gap="2"><p className="catalog-caption">Board changes are saved in this browser.</p><Inline gap="2"><Button size="sm" variant="outline" onClick={() => { fail.current = true; setFailNext(true); }}>Fail next board save</Button><Button size="sm" variant="ghost" onClick={() => { localStorage.removeItem(boardStorageKey); setSaved(initialColumns); setVersion(value => value + 1); fail.current = false; setFailNext(false); }}>Reset example board</Button></Inline>{failNext && <p role="status">The next move will fail so you can check rollback.</p>}</Stack>
     <ReorderableList title="Release checklist" defaultItems={[
       { id: "accessibility", title: "Check keyboard navigation" },
       { id: "mobile", title: "Review the mobile layout" },
@@ -69,7 +68,7 @@ function ContactImportExample() {
   const completed = useRef(new Set<string>());
   const attempts = useRef(new Map<string, number>());
   return <Stack gap="6">
-    <Inline justify="between" gap="3"><p style={{ flex: "1 1 calc(var(--pk-space-16) * 4)", margin: 0, fontSize: "var(--pk-font-size-sm)", color: "var(--pk-color-fg-muted)" }}>Try the sample: a missing email, a duplicate, and one failed import.</p><ButtonLink size="sm" variant="ghost" startIcon={<DownloadIcon size="sm" />} href={`data:text/csv;charset=utf-8,${encodeURIComponent(sampleCsv)}`} download="sample-contacts.csv">Download sample CSV</ButtonLink></Inline>
+    <Inline justify="between" gap="3"><p style={{ flex: "1 1 calc(var(--pk-space-16) * 4)", margin: 0, fontSize: "var(--pk-font-size-sm)", color: "var(--pk-color-fg-muted)" }}>The sample includes a missing email, a duplicate and a row you can retry.</p><ButtonLink size="sm" variant="ghost" startIcon={<DownloadIcon size="sm" />} href={`data:text/csv;charset=utf-8,${encodeURIComponent(sampleCsv)}`} download="sample-contacts.csv">Download sample CSV</ButtonLink></Inline>
     <CsvImport title="Import contacts" fields={fields} duplicateKey={record => (record.email ?? "").trim().toLocaleLowerCase()} onImportRow={async (row, { signal, idempotencyKey }) => {
       if (completed.current.has(idempotencyKey)) return { status: "success" };
       await delay(signal, 550);

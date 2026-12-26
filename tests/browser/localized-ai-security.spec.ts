@@ -1,12 +1,13 @@
 import { expect, test } from "@playwright/test";
 
 test("AI drafts, retry errors and completion notices follow language without cancelling sends", async ({ page }) => {
-  await page.clock.install();
+  await page.clock.install({ time: new Date("2026-10-25T08:00:00Z") });
   await page.goto("/#localization");
   const section = page.getByRole("region", { name: "Localized AI examples", exact: true });
   await section.getByRole("textbox", { name: "Nachricht", exact: true }).fill("Keep this draft");
   await section.getByRole("button", { name: "العربية", exact: true }).click();
   await expect(section.getByRole("textbox", { name: "رسالة", exact: true })).toHaveValue("Keep this draft");
+  await page.clock.pauseAt(new Date("2026-10-25T09:00:00Z"));
   await section.getByRole("button", { name: "إرسال الرسالة", exact: true }).click();
   await expect(section.getByText("بانتظار الرد…", { exact: true })).toBeVisible();
   await page.clock.runFor(950);

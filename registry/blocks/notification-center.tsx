@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { ActionMessage, Button, CheckIcon, Checkbox, EmptyState, IconButton, InboxIcon, LocaleDirectionProvider, MailIcon, NotificationList, Pagination, Spinner, UnreadIndicator, useComponentLabels, useLocaleDirection, useLocaleFormatters, type NotificationGroup, type NotificationOperation, type NotificationPage, type NotificationRequestContext } from "@evenkit/ui";
+import { ActionMessage, Button, CheckIcon, Checkbox, EmptyState, InboxIcon, LocaleDirectionProvider, NotificationList, Pagination, Spinner, UnreadIndicator, useComponentLabels, useLocaleDirection, useLocaleFormatters, type NotificationGroup, type NotificationOperation, type NotificationPage, type NotificationRequestContext } from "@evenkit/ui";
 
 export interface NotificationCenterLabels {
   title: string; unread: string; markPageRead: string; pageActions: string; selectPage: string; markSelectedRead: string; markSelectedUnread: string;
@@ -19,7 +19,7 @@ const defaultLabels: NotificationCenterLabels = {
   updating: "Updating notifications…", loading: "Loading notifications…", contextChanged: "Notifications changed. The pending action was cancelled.", actionCompleted: "Notification action completed.", invalidPage: "The response did not match the requested page. Retry to load notifications.", requestFailed: "The request failed. Try again.",
   unreadSummary: (count, formatted) => `${formatted} unread ${count === 1 ? "notification" : "notifications"} on this page`,
   pageSummary: (count, formatted, page, pageCount) => `${formatted} ${count === 1 ? "notification" : "notifications"} on this page${pageCount === undefined ? "" : ` · Page ${page} of ${pageCount}`}`,
-  selectionSummary: count => `${count} selected on this page. Bulk actions exclude other pages and unavailable items.`, pageLoaded: page => `Page ${page} loaded.`,
+  selectionSummary: count => `${count} selected on this page. Unavailable items are excluded.`, pageLoaded: page => `Page ${page} loaded.`,
   readCompleted: (count, formatted, read) => `${formatted} ${count === 1 ? "notification" : "notifications"} marked as ${read ? "read" : "unread"}.`,
 };
 class InvalidNotificationPageError extends Error {}
@@ -142,20 +142,19 @@ export function NotificationCenter({ groups, page, pageCount, contextKey, revisi
     }
   }}>
     <header className="pk-notification-header">
-      <span className="pk-notification-header-icon" aria-hidden="true"><InboxIcon size="lg" /></span>
       <div className="pk-notification-header-content">
         <div className="pk-notification-heading-row"><h2 id={headingId} ref={heading} tabIndex={-1} className="pk-notification-center-heading">{title ?? labels.title}</h2><span className="pk-notification-unread-summary"><UnreadIndicator count={pageUnreadCount} label={labels.unreadSummary(pageUnreadCount, formatNumber(pageUnreadCount))} /><span className="pk-notification-unread-label" aria-hidden="true">{labels.unread}</span></span></div>
         <p className="pk-notification-context">{labels.pageSummary(items.length, formatNumber(items.length), formatNumber(page), pageCount > 0 ? formatNumber(pageCount) : undefined)}</p>
       </div>
-      <IconButton className="pk-notification-mark-page" label={labels.markPageRead} variant="outline" disabled={disabled || unreadIds.length === 0} aria-disabled={busy || undefined} onClick={() => { if (!busy) mark(unreadIds, true); }}><CheckIcon size="sm" /></IconButton>
+      <Button className="pk-notification-mark-page" size="sm" startIcon={<CheckIcon size="sm" />} variant="outline" disabled={disabled || unreadIds.length === 0} aria-disabled={busy || undefined} onClick={() => { if (!busy) mark(unreadIds, true); }}>{labels.markPageRead}</Button>
     </header>
     <div className="pk-notification-toolbar" role="group" aria-label={labels.pageActions}>
       <div className="pk-notification-selection"><Checkbox label={labels.selectPage} checked={selectionState} disabled={disabled || eligible.length === 0} aria-disabled={busy || undefined} onCheckedChange={checked => { if (!busy) setSelected(checked === true ? eligible.map(item => item.id) : []); }} /></div>
-      {selectedIds.length > 0 ? <div className="pk-notification-selection-actions">
-        <IconButton label={labels.markSelectedRead} disabled={disabled || selectedIds.length === 0} aria-disabled={busy || undefined} onClick={() => { if (!busy) mark(selectedIds, true); }}><CheckIcon size="sm" /></IconButton>
-        <IconButton label={labels.markSelectedUnread} disabled={disabled || selectedIds.length === 0} aria-disabled={busy || undefined} onClick={() => { if (!busy) mark(selectedIds, false); }}><MailIcon size="sm" /></IconButton>
-      </div> : null}
       <p className="pk-notification-scope">{labels.selectionSummary(formatNumber(selectedIds.length))}</p>
+      {selectedIds.length > 0 ? <div className="pk-notification-selection-actions">
+        <Button size="sm" variant="ghost" disabled={disabled} aria-disabled={busy || undefined} onClick={() => { if (!busy) mark(selectedIds, true); }}>{labels.markSelectedRead}</Button>
+        <Button size="sm" variant="ghost" disabled={disabled} aria-disabled={busy || undefined} onClick={() => { if (!busy) mark(selectedIds, false); }}>{labels.markSelectedUnread}</Button>
+      </div> : null}
     </div>
     {error ? <ActionMessage tone="error" heading={labels.loadingFailed} actions={<Button size="sm" variant="outline" disabled={disabled} aria-disabled={busy || undefined} onClick={() => { if (!busy) void run({ type: "page", page }); }}>{labels.retryLoading}</Button>}>{error}</ActionMessage> : null}
     <div aria-busy={busy || undefined}>

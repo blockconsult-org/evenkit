@@ -1,3 +1,4 @@
+import { projectUrl } from "./site-info.js";
 import type { CatalogEntry } from "./catalog-types.js";
 
 export const avatarUploadEntries: readonly CatalogEntry[] = [{
@@ -5,7 +6,7 @@ export const avatarUploadEntries: readonly CatalogEntry[] = [{
   description: "Choose, preview, replace or remove an image, with undo, cancellation and save recovery.",
   tags: ["avatar", "logo", "image", "upload", "settings", "preview", "remove", "save", "J05"],
   source: "Editable kit source block · FileInput, Image and settings controls",
-  sourceUrl: "https://github.com/salexandr0s/evenkit",
+  sourceUrl: projectUrl,
   usage: `"use client";
 
 import "@evenkit/tokens/css";

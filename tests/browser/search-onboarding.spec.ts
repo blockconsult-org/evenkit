@@ -36,7 +36,10 @@ test("help search and article failures recover, and article back restores select
   await search.getByRole("button", { name: "Retry search" }).click();
   await expect(search.getByRole("button", { name: "Upload project files" })).toBeVisible();
   await page.getByRole("button", { name: "Fail next article", exact: true }).click();
-  await search.getByRole("button", { name: "Upload project files" }).click();
+  const result = search.getByRole("button", { name: "Upload project files", exact: true });
+  const excerpt = result.locator(".pk-search-result-excerpt");
+  await expect(result).toHaveAccessibleDescription(await excerpt.innerText());
+  await excerpt.click();
   const article = page.locator(".pk-help-article");
   await expect(article.getByRole("alert")).toContainText("could not be loaded");
   await article.getByRole("button", { name: "Retry article" }).click();
@@ -83,6 +86,18 @@ test("tour handles a missing target, restores focus on Escape and resumes the sa
   await page.getByRole("dialog").getByRole("button", { name: "Skip step" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Finish tour" }).click();
   await expect(page.getByRole("button", { name: "Take the tour again" })).toBeVisible();
+});
+
+test("checklist dismissal keeps the icon visible at narrow container widths", async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 900 });
+  await page.goto("/#product-onboarding");
+  await page.locator("html").evaluate(element => { element.style.fontSize = "125%"; });
+  const dismiss = page.getByRole("button", { name: "Hide checklist", exact: true });
+  await expect(dismiss).toBeVisible();
+  const label = dismiss.locator(".pk-button-label");
+  expect(await label.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+  await dismiss.press("Enter");
+  await expect(page.getByRole("button", { name: "Show setup checklist" })).toBeFocused();
 });
 
 test("checklist only saves successful actions and supports dismissal, recovery and reset", async ({ page }) => {

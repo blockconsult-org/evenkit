@@ -69,7 +69,7 @@ export const FilterBar = forwardRef<HTMLFormElement, FilterBarProps>(function Fi
   return <LocaleDirectionProvider dir={props.dir}><form {...props} ref={ref} dir={props.dir ?? dir} className={classes("pk-filter-bar", className)} data-dirty={dirty || undefined} aria-busy={busy || undefined} onSubmit={event => { event.preventDefault(); if (!busy) onApply(event); }} onReset={event => { event.preventDefault(); onClear(); }}>
     <div className="pk-filter-fields">{children}</div>
     <div className="pk-filter-actions"><Button type="submit" className="pk-filter-apply" aria-disabled={busy || undefined} aria-describedby={statusId}>{applyLabel ?? labels.apply}</Button><IconButton type="reset" variant="outline" size="md" label={clearLabel ?? labels.clear}><RotateCcwIcon /></IconButton></div>
-    <p className="pk-filter-status" id={statusId} role="status">{busy ? <span className="pk-filter-updating"><Spinner size="sm" aria-hidden="true" />{labels.updating}</span> : null}{dirty ? labels.dirty : busy ? null : status ?? labels.all}</p>
+    <p className="pk-filter-status" id={statusId} role="status">{busy ? <span className="pk-filter-updating"><Spinner size="sm" aria-hidden="true" />{labels.updating}</span> : null}{dirty || !busy ? <bdi>{dirty ? labels.dirty : status ?? labels.all}</bdi> : null}</p>
   </form></LocaleDirectionProvider>;
 });
 
@@ -131,9 +131,9 @@ export const AppliedFilters = forwardRef<HTMLDivElement, AppliedFiltersProps>(fu
     pendingFocus.current = trigger.ownerDocument.activeElement === trigger ? { id, index, trigger } : null;
   }
   return <LocaleDirectionProvider dir={props.dir}><div {...props} dir={props.dir ?? dir} ref={node => { root.current = node; if (typeof forwardedRef === "function") return forwardedRef(node); if (forwardedRef) forwardedRef.current = node; }} className={classes("pk-applied-filters", className)} role="group" aria-label={props["aria-label"] ?? labels.group}>
-    <p ref={empty} className="pk-filter-status" role="status" tabIndex={-1}>{filters.length ? labels.count(filters.length) : emptyLabel ?? labels.empty}</p>
+    <p ref={empty} className="pk-filter-status" role="status" tabIndex={-1}><bdi>{filters.length ? labels.count(filters.length) : emptyLabel ?? labels.empty}</bdi></p>
     {filters.map((filter, index) => <Button key={filter.id} className="pk-applied-filter" size="sm" variant="outline" data-filter-remove="" aria-label={labels.remove(filter.label)} onClick={event => { retainFocus(event.currentTarget, index, filter.id); onRemove(filter.id); }}><span className="pk-applied-filter-label">{filter.label}</span><XIcon size="sm" aria-hidden="true" /></Button>)}
-    {filters.length > 0 ? <IconButton className="pk-applied-filters-clear" size="sm" label={clearLabel ?? labels.clear} onClick={event => { retainFocus(event.currentTarget, 0, null); onClear(); }}><FilterXIcon size="sm" /></IconButton> : null}
+    {filters.length > 0 ? <Button className="pk-applied-filters-clear" variant="ghost" size="sm" startIcon={<FilterXIcon size="sm" />} onClick={event => { retainFocus(event.currentTarget, 0, null); onClear(); }}>{clearLabel ?? labels.clear}</Button> : null}
   </div></LocaleDirectionProvider>;
 });
 
@@ -221,11 +221,11 @@ export const FileInput = forwardRef<HTMLInputElement, FileInputProps>(function F
   return <LocaleDirectionProvider dir={props.dir}><div className={classes("pk-file-input", className)} dir={props.dir ?? dir} data-disabled={disabled || undefined}>
     <label className="pk-label" id={`${controlId}-label`} htmlFor={controlId}>{label}</label>
     <label className="pk-file-dropzone" htmlFor={controlId} data-dragging={dragging || undefined} onDragOver={event => { event.preventDefault(); if (!disabled && !input.current?.matches(":disabled") && event.dataTransfer.types.includes("Files")) setDragging(true); }} onDragLeave={event => { if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDragging(false); }} onDrop={event => { event.preventDefault(); setDragging(false); if (!disabled) select(Array.from(event.dataTransfer.files)); }}>
-      <span className="pk-file-dropzone-icon" aria-hidden="true"><UploadIcon /></span><span className="pk-file-choose">{chooseLabel ?? labels.choose}</span>
+      <span className="pk-file-dropzone-icon" aria-hidden="true"><UploadIcon size="lg" /></span><span className="pk-file-choose">{chooseLabel ?? labels.choose}</span>
       <input {...props} ref={node => { input.current = node; if (typeof forwardedRef === "function") return forwardedRef(node); if (forwardedRef) forwardedRef.current = node; }} id={controlId} type="file" accept={accept} multiple={multiple} disabled={disabled} aria-labelledby={props["aria-labelledby"] ?? `${controlId}-label`} aria-describedby={describedBy} aria-invalid={errors.length > 0 || props["aria-invalid"]} onChange={event => select(Array.from(event.currentTarget.files ?? []))} onClick={event => { onClick?.(event); if (!event.defaultPrevented) event.currentTarget.value = ""; }} />
     </label>
-    {hint ? <div id={hintId} className="pk-field-hint">{hint}</div> : null}
-    {errors.length ? <ul id={errorId} className="pk-file-errors" role="alert">{errors.map((error, index) => <li key={`${error.file.name}-${index}`}>{labels.rejected(error.file.name, error.code)}</li>)}</ul> : null}
+    {hint ? <div id={hintId} className="pk-field-hint">{typeof hint === "string" ? <bdi>{hint}</bdi> : hint}</div> : null}
+    {errors.length ? <ul id={errorId} className="pk-file-errors" role="alert">{errors.map((error, index) => <li key={`${error.file.name}-${index}`}><bdi>{labels.rejected(error.file.name, error.code)}</bdi></li>)}</ul> : null}
   </div></LocaleDirectionProvider>;
 });
 
@@ -255,18 +255,18 @@ export const FileRow = forwardRef<HTMLLIElement, FileRowProps>(function FileRow(
   const metadata = [fileType, formattedSize].filter(Boolean).join(" · ");
   const stateLabel = labels.state(state);
   return <LocaleDirectionProvider dir={props.dir}><li {...props} dir={props.dir ?? dir} ref={ref} className={classes("pk-file-row", className)} data-state={state}>
-    <span className="pk-file-row-icon" aria-hidden="true">{preview ?? <FileTextIcon />}</span>
+    <span className="pk-file-row-icon" data-generic={preview == null || undefined} aria-hidden="true">{preview ?? <FileTextIcon />}</span>
     <div className="pk-file-row-content">
-      <span className="pk-file-name">{name}</span>
+      <span className="pk-file-name"><bdi>{name}</bdi></span>
       <span className="pk-file-metadata">{metadata ? <span>{metadata}</span> : null}<span className="pk-file-state">{state === "uploading" ? <Spinner size="sm" aria-hidden="true" /> : state === "complete" ? <CircleCheckIcon size="sm" aria-hidden="true" /> : state === "error" ? <CircleAlertIcon size="sm" aria-hidden="true" /> : null}{stateLabel}</span></span>
-      {message ? <span className="pk-file-message" role={state === "error" ? "alert" : "status"}>{message}</span> : null}
+      {message ? <span className="pk-file-message" role={state === "error" ? "alert" : "status"}><bdi>{message}</bdi></span> : null}
       {state === "uploading" ? <Progress label={labels.progress} locale={locale ?? configuration.locale} aria-label={labels.progressFor(name)} max={100} {...(progress === undefined || !Number.isFinite(progress) ? {} : { value: progress })} /> : null}
     </div>
     <TooltipProvider><div className="pk-file-actions">
-      {href ? <Tooltip><TooltipTrigger asChild><ButtonLink href={href} size="xs" variant="ghost" shape="icon" aria-label={labels.open(name)}><ExternalLinkIcon size="sm" /></ButtonLink></TooltipTrigger><TooltipContent>{labels.open(name)}</TooltipContent></Tooltip> : null}
-      {downloadHref ? <Tooltip><TooltipTrigger asChild><ButtonLink href={downloadHref} download={name} size="xs" variant="ghost" shape="icon" aria-label={labels.download(name)}><DownloadIcon size="sm" /></ButtonLink></TooltipTrigger><TooltipContent>{labels.download(name)}</TooltipContent></Tooltip> : null}
-      {(state === "error" || state === "cancelled") && onRetry ? <Tooltip><TooltipTrigger asChild><Button size="xs" variant="ghost" shape="icon" aria-label={labels.retry(name)} onClick={onRetry}><RotateCcwIcon size="sm" /></Button></TooltipTrigger><TooltipContent>{labels.retry(name)}</TooltipContent></Tooltip> : null}
-      {(state === "uploading" || state === "queued") && onCancel ? <Tooltip><TooltipTrigger asChild><Button size="xs" variant="ghost" shape="icon" aria-label={labels.cancel(name)} onClick={onCancel}><XIcon size="sm" /></Button></TooltipTrigger><TooltipContent>{labels.cancel(name)}</TooltipContent></Tooltip> : onRemove ? <Tooltip><TooltipTrigger asChild><Button size="xs" variant="ghost" shape="icon" aria-label={labels.remove(name)} onClick={onRemove}><TrashIcon size="sm" /></Button></TooltipTrigger><TooltipContent>{labels.remove(name)}</TooltipContent></Tooltip> : null}
+      {href ? <Tooltip><TooltipTrigger asChild><ButtonLink href={href} size="sm" variant="ghost" shape="icon" aria-label={labels.open(name)}><ExternalLinkIcon size="sm" /></ButtonLink></TooltipTrigger><TooltipContent>{labels.open(name)}</TooltipContent></Tooltip> : null}
+      {downloadHref ? <Tooltip><TooltipTrigger asChild><ButtonLink href={downloadHref} download={name} size="sm" variant="ghost" shape="icon" aria-label={labels.download(name)}><DownloadIcon size="sm" /></ButtonLink></TooltipTrigger><TooltipContent>{labels.download(name)}</TooltipContent></Tooltip> : null}
+      {(state === "error" || state === "cancelled") && onRetry ? <Tooltip><TooltipTrigger asChild><Button size="sm" variant="ghost" shape="icon" aria-label={labels.retry(name)} onClick={onRetry}><RotateCcwIcon size="sm" /></Button></TooltipTrigger><TooltipContent>{labels.retry(name)}</TooltipContent></Tooltip> : null}
+      {(state === "uploading" || state === "queued") && onCancel ? <Tooltip><TooltipTrigger asChild><Button size="sm" variant="ghost" shape="icon" aria-label={labels.cancel(name)} onClick={onCancel}><XIcon size="sm" /></Button></TooltipTrigger><TooltipContent>{labels.cancel(name)}</TooltipContent></Tooltip> : onRemove ? <Tooltip><TooltipTrigger asChild><Button size="sm" variant="ghost" shape="icon" aria-label={labels.remove(name)} onClick={onRemove}><TrashIcon size="sm" /></Button></TooltipTrigger><TooltipContent>{labels.remove(name)}</TooltipContent></Tooltip> : null}
     </div></TooltipProvider>
   </li></LocaleDirectionProvider>;
 });

@@ -7,8 +7,7 @@ import { classes } from "./classes.js";
 import { ActionMessage, Spinner } from "./feedback.js";
 import { SearchField } from "./form-controls.js";
 import { Avatar } from "./foundations.js";
-import { IconButton } from "./icon-button.js";
-import { CheckIcon, ChevronsUpDownIcon, RotateCcwIcon, XIcon } from "./icons.js";
+import { CheckIcon, ChevronsUpDownIcon } from "./icons.js";
 import { LocaleDirectionProvider, useComponentLabels, useLocale, useLocaleDirection } from "./localization.js";
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "./overlays.js";
 import { RadioGroup } from "./selection-controls.js";
@@ -70,6 +69,7 @@ export function WorkspaceSwitcher({ workspaces, value, onValueChange, onSwitch, 
   const latestOptions = useRef(workspaces);
   latestOptions.current = workspaces;
   const current = workspaces.find(workspace => workspace.id === value);
+  const canRetry = failure && workspaces.some(workspace => workspace.id === failure.id && !workspace.unavailable);
   const filtered = workspaces.filter(workspace => `${workspace.name} ${workspace.description ?? ""}`.toLocaleLowerCase(locale).includes(query.trim().toLocaleLowerCase(locale)));
   useEffect(() => () => request.current?.abort(), []);
   useLayoutEffect(() => { request.current?.abort(); request.current = null; setPending(null); setFailure(null); if (disabled) setOpen(false); }, [value, disabled]);
@@ -82,7 +82,8 @@ export function WorkspaceSwitcher({ workspaces, value, onValueChange, onSwitch, 
   }
   async function choose(id: string) {
     const next = workspaces.find(workspace => workspace.id === id);
-    if (!next || next.unavailable || disabled || pending || id === value) return;
+    if (!next || next.unavailable || disabled || pending) return;
+    if (id === value) { changeOpen(false); return; }
     const controller = new AbortController();
     request.current?.abort(); request.current = controller;
     setPending(id); setFailure(null); setNote(null);
@@ -121,9 +122,9 @@ export function WorkspaceSwitcher({ workspaces, value, onValueChange, onSwitch, 
             <Avatar name={workspace.name} size="sm" decorative /><span className="pk-workspace-option-text"><strong>{workspace.name}</strong>{workspace.description ? <span>{workspace.description}</span> : null}{workspace.unavailable ? <span>{workspace.unavailable}</span> : null}</span>{workspace.id === value ? <CheckIcon size="sm" /> : null}
           </button>
         </li>)}</ul>
-        {filtered.length === 0 ? <p className="pk-settings-note">{labels.empty}</p> : null}
-        {pending ? <div className="pk-workspace-pending"><span role="status"><Spinner size="sm" aria-hidden="true" />{labels.opening}</span><IconButton ref={cancelButton} label={labels.cancel} size="sm" variant="ghost" onClick={cancel}><XIcon size="sm" /></IconButton></div> : null}
-        {failure ? <ActionMessage tone="error" heading={labels.failedHeading} actions={<IconButton label={labels.retry} variant="outline" size="sm" onClick={() => { void choose(failure.id); }}><RotateCcwIcon size="sm" /></IconButton>}>{failure.builtin ? labels[failure.builtin] : failure.message}</ActionMessage> : null}
+        {filtered.length === 0 ? <p role="status" className="pk-settings-note">{labels.empty}</p> : null}
+        {pending ? <div className="pk-workspace-pending"><span role="status"><Spinner size="sm" aria-hidden="true" />{labels.opening}</span><Button ref={cancelButton} size="sm" variant="outline" onClick={cancel}>{labels.cancel}</Button></div> : null}
+        {failure ? <ActionMessage tone="error" heading={labels.failedHeading} actions={canRetry ? <Button variant="outline" size="sm" onClick={() => { void choose(failure.id); }}>{labels.retry}</Button> : undefined}>{failure.builtin ? labels[failure.builtin] : failure.message}</ActionMessage> : null}
       </PopoverContent>
     </Popover>
     <span className="pk-visually-hidden" role="status">{note?.kind === "cancelled" ? labels.cancelled : note ? labels.switched(note.name) : ""}</span>

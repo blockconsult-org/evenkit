@@ -1,6 +1,29 @@
 import { expect, test } from "@playwright/test";
 import { themeNames } from "@evenkit/tokens";
 
+test("a wrapped citation keeps the external link icon on the final line", async ({ page }) => {
+  await page.goto("/#rich-chat");
+  const source = page.getByRole("link", { name: "CommonMark reference", exact: true });
+  await expect(source).toBeVisible();
+  for (const dir of ["ltr", "rtl"]) {
+    await page.locator(".pk-chat-panel").evaluate((element, value) => { element.setAttribute("dir", value); }, dir);
+    for (const width of [75, 120, 166, 212]) {
+      const fits = await source.evaluate((element, available) => {
+        element.style.inlineSize = `${available}px`;
+        const text = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        let last: Node | undefined;
+        while (text.nextNode()) if (text.currentNode.textContent?.trim()) last = text.currentNode;
+        const range = document.createRange();
+        range.selectNodeContents(last!);
+        const line = Array.from(range.getClientRects()).at(-1)!;
+        const icon = element.querySelector("svg")!.getBoundingClientRect();
+        return icon.top < line.bottom && icon.bottom > line.top && element.scrollWidth <= element.clientWidth + 1;
+      }, width);
+      expect(fits, `${dir} citation at ${width}px`).toBe(true);
+    }
+  }
+});
+
 test("rich content keeps plain text, safe links and keyboard copy feedback", async ({ page }) => {
   await page.goto("/#rich-chat");
   const panel = page.locator(".pk-chat-panel");

@@ -122,6 +122,6 @@ function DocumentUploads({ folderId, upload, onComplete, labels }: { folderId: s
   useEffect(() => { if (completed !== lastComplete.current) { lastComplete.current = completed; if (completed) onComplete(); } }, [completed, onComplete]);
   return <details className="pk-document-upload-panel" open>
     <summary><UploadIcon size="sm" aria-hidden="true" /><span>{labels.add}<small>{labels.uploadLimit(formatNumber(8), formatFileSize(5 * 1024 * 1024, { base: 1024 }))}</small></span><ChevronDownIcon size="sm" aria-hidden="true" /></summary>
-    <UploadQueue queue={queue} label={labels.uploadLabel} accept="image/png,image/jpeg,image/webp,image/avif,image/gif,text/plain,application/pdf" maxBytes={5 * 1024 * 1024} showPreviews={false} hint={labels.uploadHint} />
+    <UploadQueue queue={queue} emptyMessage={null} label={labels.uploadLabel} accept="image/png,image/jpeg,image/webp,image/avif,image/gif,text/plain,application/pdf" maxBytes={5 * 1024 * 1024} showPreviews={false} hint={labels.uploadHint} />
   </details>;
 }

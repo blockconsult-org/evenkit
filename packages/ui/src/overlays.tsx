@@ -65,7 +65,18 @@ export const DropdownMenuSubContent = forwardRef<ComponentRef<typeof MenuPrimiti
 
 export const Popover = PopoverPrimitive.Root;
 export const PopoverTrigger = PopoverPrimitive.Trigger;
-export const PopoverAnchor = PopoverPrimitive.Anchor;
+export const PopoverAnchor = forwardRef<ComponentRef<typeof PopoverPrimitive.Anchor>, ComponentPropsWithoutRef<typeof PopoverPrimitive.Anchor>>(function PopoverAnchor(props, ref) {
+  // The trigger initially registers its own anchor, even when a custom anchor
+  // precedes it. Reattach once after mount so Popper measures the live node
+  // instead of the trigger that was detached during registration.
+  const [registered, setRegistered] = useState(false);
+  const register = useCallback((node: HTMLDivElement | null) => {
+    if (node) setRegistered(true);
+    if (typeof ref === "function") return ref(node);
+    if (ref) ref.current = node;
+  }, [ref]);
+  return <PopoverPrimitive.Anchor {...props} ref={registered ? ref : register} />;
+});
 export const PopoverClose = PopoverPrimitive.Close;
 export type PopoverProps = ComponentPropsWithoutRef<typeof PopoverPrimitive.Root>;
 export interface PopoverContentProps extends ComponentPropsWithoutRef<typeof PopoverPrimitive.Content> { container?: ComponentPropsWithoutRef<typeof PopoverPrimitive.Portal>["container"] }
@@ -294,6 +305,13 @@ export function AccountMenu({ name, description, links, appearance, onSignOut, s
   useLayoutEffect(() => {
     if (signOutPending && signOut.current?.contains(document.activeElement)) content.current?.focus({ preventScroll: true });
   }, [signOutPending]);
+  useLayoutEffect(() => {
+    // The failed request adds a message below the final item in a scrollable menu.
+    const menu = content.current;
+    if (signOutError && menu && (document.activeElement === menu || document.activeElement === signOut.current)) {
+      menu.scrollTop = menu.scrollHeight;
+    }
+  }, [signOutError]);
   return <DropdownMenu open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange} dir={dir}>
     <DropdownMenuTrigger asChild><Button className="pk-account-trigger" variant="ghost" dir={dir} aria-label={text.trigger}><Avatar name={name} size="sm" decorative /><span className="pk-account-identity"><span className="pk-account-name">{name}</span>{description ? <span className="pk-account-description">{description}</span> : null}</span><span className="pk-account-chevron" aria-hidden="true"><ChevronDownIcon size="sm" /></span></Button></DropdownMenuTrigger>
     <DropdownMenuContent ref={content} className="pk-account-menu" align="end" aria-busy={signOutPending || undefined} onFocus={event => {

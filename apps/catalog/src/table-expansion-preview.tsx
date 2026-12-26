@@ -37,18 +37,27 @@ function ProjectDetails({ row, scope, fail, collapse }: { row: Project; scope: s
   </>}</TableRowDetails>;
 }
 
-export function TableExpansionPreview() {
+const tableTasks = {
+  "expanded-table-rows": "Expand a project to see its milestones and who will review them.",
+  "saved-table-views": "Filter by project phase, then open Manage saved views to save the current layout.",
+  "virtualized-table": "Go to row 180 to jump to a project outside the visible rows.",
+  "editable-table": "Edit a project owner. Press Enter to save or Escape to cancel.",
+};
+type TablePreviewProps = { id: keyof typeof tableTasks };
+
+export function TableExpansionPreview({ id }: TablePreviewProps) {
   const [language, setLanguage] = useState<"en" | "de" | "ar">("en");
   return <div className="table-expansion-preview">
-    <div className="table-expansion-actions" role="group" aria-label="Table language">
-      {(["en", "de", "ar"] as const).map(value => <Button key={value} variant="outline" aria-pressed={language === value} onClick={() => setLanguage(value)}>{value === "en" ? "English" : value === "de" ? "Deutsch" : "العربية"}</Button>)}
-    </div>
     <LocaleProvider locale={language === "de" ? "de-DE" : language === "ar" ? "ar" : "en-US"} dir={language === "ar" ? "rtl" : "ltr"} messages={tableLocalizationMessages[language]}>
-      <TableDirectoryPreview />
+      <TableDirectoryPreview id={id} />
     </LocaleProvider>
+    <div className="table-expansion-actions" role="group" aria-label="Table language">
+      <span>Table language</span>
+      {(["en", "de", "ar"] as const).map(value => <Button key={value} lang={value} variant="outline" size="sm" aria-pressed={language === value} onClick={() => setLanguage(value)}>{value === "en" ? "English" : value === "de" ? "Deutsch" : "العربية"}</Button>)}
+    </div>
   </div>;
 }
-function TableDirectoryPreview() {
+function TableDirectoryPreview({ id }: TablePreviewProps) {
   const [workspace, setWorkspace] = useState("studio");
   const [permission, setPermission] = useState("editor");
   const [view, setView] = useState<ViewState>(initialView);
@@ -101,15 +110,14 @@ function TableDirectoryPreview() {
     return { status: "saved", value: value.trim(), revision: Number(context.revision) + 1 };
   }
   const savedState: SavedTableViewState = { search: view.search, sort: view.sort, pageSize: view.pageSize, filters: view.filters, hiddenColumnIds: view.hiddenColumnIds, density: view.density };
+  const views = <SavedTableViews controller={savedViews} value={savedState} onApply={setView} disabled={viewsDisabled} />;
   return <div className="table-expansion-preview">
-    <header className="table-expansion-header"><h3>Project directory</h3><p>Explore 1,200 records with saved views, row details and editable owners. Each page keeps its own row positions.</p></header>
-    <div className="table-expansion-filters">
-      <SelectField label="Workspace" value={workspace} options={[{ value: "studio", label: "Studio" }, { value: "research", label: "Research" }]} onValueChange={value => { setWorkspace(value); setView(initialView); }} />
-      <SelectField label="Permission" value={permission} options={[{ value: "editor", label: "Can edit" }, { value: "viewer", label: "Can view" }]} onValueChange={value => { setPermission(value); setView(initialView); }} />
-      <SelectField label="Project phase" value={phase} options={[{ value: "all", label: "All phases" }, { value: "Active", label: "Active" }, { value: "Paused", label: "Paused" }]}
-        onValueChange={value => setView(current => ({ ...current, pageIndex: 0, filters: value === "all" ? {} : { phase: [value] } }))} />
-    </div>
-    <SavedTableViews controller={savedViews} value={savedState} onApply={setView} disabled={viewsDisabled} />
+    <header className="table-expansion-header">
+      <h3>Project directory</h3>
+      <p>{tableTasks[id]}</p>
+      <p role="status" aria-label="Table scope">{workspace === "studio" ? "Studio" : "Research"} · {permission === "editor" ? "Can edit" : "Can view"}</p>
+    </header>
+    {id === "saved-table-views" && views}
     <DataTable data={data} getRowId={row => row.id} caption="Workspace projects" contextKey={scope} density={view.density} hiddenColumnIds={view.hiddenColumnIds} {...(forceLtr ? { dir: "ltr" as const } : {})}
       columns={[
         { id: "name", header: "Project", accessor: row => row.name, hideable: false },
@@ -121,11 +129,18 @@ function TableDirectoryPreview() {
       selection={{ ...selection, getRowLabel: row => row.name, scopeLabel: "Explicit project IDs across pages of this workspace and filter" }}
       expansion={{ ...expansion, getRowLabel: row => row.name, renderDetails: (row, { collapse }) => <ProjectDetails row={row} scope={scope} fail={failDetails} collapse={collapse} /> }}
       virtualization={{ height: 440, overscan: 3 }}
-      toolbar={<ColumnSettings columns={[{ id: "name", label: "Project", required: true }, { id: "owner", label: "Owner" }, { id: "phase", label: "Phase" }]}
+      toolbar={<><SelectField label="Project phase" controlSize="sm" value={phase} options={[{ value: "all", label: "All phases" }, { value: "Active", label: "Active" }, { value: "Paused", label: "Paused" }]}
+        onValueChange={value => setView(current => ({ ...current, pageIndex: 0, filters: value === "all" ? {} : { phase: [value] } }))} />
+      <ColumnSettings columns={[{ id: "name", label: "Project", required: true }, { id: "owner", label: "Owner" }, { id: "phase", label: "Phase" }]}
         hiddenIds={view.hiddenColumnIds} onHiddenIdsChange={hiddenColumnIds => setView(current => ({ ...current, hiddenColumnIds: [...hiddenColumnIds] }))}
-        density={view.density} onDensityChange={density => setView(current => ({ ...current, density }))} />} />
+        density={view.density} onDensityChange={density => setView(current => ({ ...current, density }))} /></>} />
+    {id !== "saved-table-views" && views}
     <section className="table-expansion-scenarios" aria-label="Table scenarios"><header className="table-expansion-header"><h4>Try an interruption</h4><p>Drafts survive offscreen scrolling. Changing a workspace or permission discards them.</p></header>
-      <SelectField label="Cell save behavior" value={behavior} onValueChange={setBehavior} options={[{ value: "normal", label: "Save normally" }, { value: "failure", label: "Return a save error" }, { value: "held", label: "Hold the save response" }]} />
+      <div className="table-expansion-filters">
+        <SelectField label="Workspace" value={workspace} options={[{ value: "studio", label: "Studio" }, { value: "research", label: "Research" }]} onValueChange={value => { setWorkspace(value); setView(initialView); }} />
+        <SelectField label="Permission" value={permission} options={[{ value: "editor", label: "Can edit" }, { value: "viewer", label: "Can view" }]} onValueChange={value => { setPermission(value); setView(initialView); }} />
+        <SelectField label="Cell save behavior" value={behavior} onValueChange={setBehavior} options={[{ value: "normal", label: "Save normally" }, { value: "failure", label: "Return a save error" }, { value: "held", label: "Hold the save response" }]} />
+      </div>
       <div className="table-expansion-actions">
         <Button variant="outline" onClick={() => { const row = database.current[workspace]![0]!; commit(row.id, { value: "Updated by another session", revision: row.revision + 1 }); }}>Update first owner elsewhere</Button>
         <Button variant="outline" onClick={() => { failDetails.current = true; }}>Fail next detail request</Button>
@@ -135,8 +150,7 @@ function TableDirectoryPreview() {
         <Button variant="ghost" aria-pressed={forceLtr} onClick={() => setForceLtr(value => !value)}>{forceLtr ? "Use inherited table direction" : "Use LTR table"}</Button>
         {held.length ? <Button variant="outline" onClick={() => held[0]?.()}>Finish held cell save</Button> : null}
       </div>
-      <p role="status" aria-label="Table scope">{workspace === "studio" ? "Studio" : "Research"} · {permission === "editor" ? "Can edit" : "Can view"} · {selection.selectedIds.length} selected</p>
-      <output aria-label="Table request count">{requestCount.current}</output>
+      <p>Page requests <output aria-label="Table request count">{requestCount.current}</output></p>
     </section>
   </div>;
 }

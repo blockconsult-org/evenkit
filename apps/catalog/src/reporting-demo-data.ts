@@ -31,7 +31,7 @@ export const channelSeries: readonly ChartSeries[] = [
 
 export const regionalOrders: readonly ChartDatum[] = [
   { id: "north", label: "Northern region", values: { direct: 42, partner: 28, returns: -8 } },
-  { id: "central", label: "Central region and surrounding distribution partners", values: { direct: 56, partner: 37, returns: -12 } },
+  { id: "central", label: "Central region and surrounding distribution partners", shortLabel: "Central region", values: { direct: 56, partner: 37, returns: -12 } },
   { id: "south", label: "Southern region", values: { direct: 0, partner: null, returns: 0 } },
 ];
 
@@ -48,5 +48,28 @@ export const unitOptions = [
   { value: "revenue", label: "Revenue (EUR)" },
 ];
 
-// A prepared fixture, supplied by this demo host. The kit does not generate exports.
-export const sampleExport = "data:text/csv;charset=utf-8,day%2Corders%0AMonday%2C24%0ATuesday%2C31%0A";
+export interface SampleQuery { period: string; comparison: string; unit: string; region: string }
+
+// Only these local fixtures are exported. The two-row controls demo also has
+// a regional subset and a fixed sample price. Missing totals stay blank.
+const regionalSample = {
+  week: [{ current: 12, previous: 9 }, { current: 15, previous: 10 }],
+  month: [{ current: 95, previous: 86 }, { current: 106, previous: 90 }],
+};
+export function sampleExport(query: SampleQuery, data: readonly ChartDatum[]) {
+  const compare = query.comparison === "previous";
+  const revenue = query.unit === "revenue";
+  const central = query.region === "central";
+  const unit = revenue ? "Revenue (EUR)" : "Orders";
+  const period = periodOptions.find(option => option.value === query.period)?.label;
+  const regional = query.period === "week" ? regionalSample.week : regionalSample.month;
+  const measure = (value: number | null | undefined) => value == null ? "" : revenue ? value * 25 : value;
+  const rows = [
+    ["Period", "Region", "Bucket", unit, ...(compare ? [`Previous period - ${unit}`] : [])],
+    ...data.map((row, index) => {
+      const values = central ? regional[index] : row.values;
+      return [period, central ? "Central region" : "All regions", row.label, measure(values?.current), ...(compare ? [measure(values?.previous)] : [])];
+    }),
+  ];
+  return "data:text/csv;charset=utf-8," + encodeURIComponent(rows.map(row => row.join(",")).join("\r\n"));
+}

@@ -104,7 +104,7 @@ export const Fieldset = forwardRef<HTMLFieldSetElement, FieldsetProps>(function 
   return (
     <LocaleDirectionProvider dir={suppliedDirection ?? dir}><fieldset {...props} dir={suppliedDirection ?? dir} id={description.controlId} ref={ref} className={classes("pk-fieldset", className)} aria-describedby={description.descriptionIds}>
       <legend className="pk-fieldset-legend">{legend}{required || optional ? <span className="pk-label-cue" aria-hidden="true">{required ? messages.required : messages.optional}</span> : null}</legend>
-      {description.hasHint ? <div className="pk-field-hint" id={description.hintId}>{hint}</div> : null}
+      {description.hasHint ? <div className="pk-field-hint" id={description.hintId}>{typeof hint === "string" ? <bdi>{hint}</bdi> : hint}</div> : null}
       <div className="pk-fieldset-content">{children}</div>
       {description.hasError ? <div className="pk-field-error" id={description.errorId} role="alert"><CircleAlertIcon size="sm" /><div>{error}</div></div> : null}
     </fieldset></LocaleDirectionProvider>
@@ -148,7 +148,7 @@ export const FormErrorSummary = forwardRef<HTMLDivElement, FormErrorSummaryProps
       <ul>{errors.map((error, index) => <li key={`${error.fieldId}-${index}`}><a href={`#${encodeURIComponent(error.fieldId)}`} onClick={event => {
         const target = document.getElementById(error.fieldId);
         if (target && !target.matches(":disabled")) { event.preventDefault(); target.focus(); }
-      }}>{error.message}</a></li>)}</ul>
+      }}>{typeof error.message === "string" ? <bdi>{error.message}</bdi> : error.message}</a></li>)}</ul>
     </div>
   );
 });
@@ -193,7 +193,7 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(functi
         startAdornment={<SearchIcon size="sm" />}
         endAdornment={query && !disabled && !readOnly ? <TooltipProvider><Tooltip><TooltipTrigger asChild><Button type="button" className="pk-field-action" size="xs" variant="ghost" shape="icon" aria-label={clearLabel} onClick={clear}><XIcon size="sm" /></Button></TooltipTrigger><TooltipContent>{clearLabel}</TooltipContent></Tooltip></TooltipProvider> : null}
       />
-      {hasResults ? <p className="pk-field-hint pk-search-results" id={resultsId} role="status">{results}</p> : null}
+      {hasResults ? <p className="pk-field-hint pk-search-field-status" id={resultsId} role="status">{typeof results === "string" ? <bdi>{results}</bdi> : results}</p> : null}
     </div>
   );
 });
@@ -295,7 +295,7 @@ function ChoiceOption({ option, autocomplete, renderOption }: { option: Combobox
   const descriptionId = useId();
   const Item = autocomplete ? AutocompletePrimitive.Item : ComboboxPrimitive.Item;
   return <Item className="pk-combobox-option" value={autocomplete ? option : option.value} disabled={option.disabled ?? false} aria-label={option.label} aria-describedby={option.description ? descriptionId : undefined}>
-    <span className="pk-combobox-option-copy">{renderOption ? renderOption(option) : <span>{option.label}</span>}{option.description ? <span id={descriptionId} className="pk-combobox-option-description">{option.description}</span> : null}</span>
+    <span className="pk-combobox-option-copy">{renderOption ? renderOption(option) : <span><bdi>{option.label}</bdi></span>}{option.description ? <span id={descriptionId} className="pk-combobox-option-description"><bdi>{option.description}</bdi></span> : null}</span>
     {!autocomplete ? <ComboboxPrimitive.ItemIndicator className="pk-combobox-check" aria-hidden="true"><CheckIcon size="sm" /></ComboboxPrimitive.ItemIndicator> : null}
   </Item>;
 }
@@ -421,5 +421,6 @@ export const SaveStatus = forwardRef<HTMLDivElement, SaveStatusProps>(function S
 ) {
   const messages = useComponentLabels("saveStatus", saveDefaults);
   const stateIcon = state === "saving" ? <Spinner size="sm" aria-hidden="true" /> : state === "idle" ? <CheckIcon size="sm" /> : state === "dirty" ? <PencilIcon size="sm" /> : undefined;
-  return <ActionMessage {...props} ref={ref} className={classes("pk-save-status", className)} data-state={state} icon={icon === undefined ? stateIcon : icon} tone={state === "error" ? "error" : state === "saved" ? "success" : "info"}>{children ?? messages[state]}</ActionMessage>;
+  const message = children ?? messages[state];
+  return <ActionMessage {...props} ref={ref} className={classes("pk-save-status", className)} data-state={state} icon={icon === undefined ? stateIcon : icon} tone={state === "error" ? "error" : state === "saved" ? "success" : "info"}>{typeof message === "string" ? <bdi>{message}</bdi> : message}</ActionMessage>;
 });

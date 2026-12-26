@@ -27,7 +27,7 @@ export function FaqSection({ title, description, items, defaultOpenIds = [], hea
       </Stack>
       <Accordion type="multiple" defaultValue={defaultOpenIds} {...(dir ? { dir } : {})}>
         {items.map(item => <AccordionItem key={item.id} value={item.id}>
-          <AccordionHeader asChild><QuestionHeading><AccordionTrigger>{item.question}</AccordionTrigger></QuestionHeading></AccordionHeader>
+          <AccordionHeader asChild><QuestionHeading><AccordionTrigger>{typeof item.question === "string" ? <bdi>{item.question}</bdi> : item.question}</AccordionTrigger></QuestionHeading></AccordionHeader>
           <AccordionContent><Prose>{item.answer}</Prose></AccordionContent>
         </AccordionItem>)}
       </Accordion>

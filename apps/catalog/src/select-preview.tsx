@@ -67,7 +67,7 @@ export function SelectPreview() {
   return (
     <div className="select-workbench">
       <section className="select-section" aria-label="Grouped selection example">
-        <div className="select-section-heading"><h3>Give each choice context</h3><p>Groups help people scan related options. Descriptions explain what a selection includes.</p></div>
+        <div className="select-section-heading"><h3>New project</h3></div>
         <form className="select-preview-form" noValidate onSubmit={submitTemplate}>
           <SelectField
             ref={templateRef}
@@ -90,19 +90,19 @@ export function SelectPreview() {
       </section>
 
       <section className="select-section" aria-label="Basic selection example">
-        <div className="select-section-heading"><h3>A focused list of options</h3><p>Use a flat list when the choices need little explanation.</p></div>
+        <div className="select-section-heading"><h3>Project access</h3></div>
         <form className="select-basic-form" onSubmit={readVisibility}>
-          <SelectField id="preview-visibility" name="visibility" label="Project visibility" required value={visibility} options={visibilityOptions} onValueChange={(value) => { setVisibility(value); setFormValue(undefined); }} hint={`Selected in this preview: ${visibility}.`} />
-          <SelectField id="preview-region" label="Region" disabled defaultValue="eu" options={[{ value: "eu", label: "Europe" }]} hint="Disabled selection example." />
+          <SelectField id="preview-visibility" name="visibility" label="Project visibility" required value={visibility} options={visibilityOptions} onValueChange={(value) => { setVisibility(value); setFormValue(undefined); }} hint={visibility === "private" ? "Only invited members can open this project." : visibility === "team" ? "Anyone on your team can open this project." : "Anyone with the link can open this project."} />
+          <SelectField id="preview-region" label="Region" disabled defaultValue="eu" options={[{ value: "eu", label: "Europe" }]} hint="Your workspace sets the region for all projects." />
           <div><Button type="submit">Read selection</Button></div>
           {formValue !== undefined && <ActionMessage tone={formValue ? "info" : "error"}>{formValue ? `Form value: ${formValue}.` : "No selection value was included in this preview form."}</ActionMessage>}
         </form>
       </section>
 
       <section className="select-section" aria-label="Empty selection example">
-        <div className="select-section-heading"><h3>Explain an empty list</h3><p>Open the menu while no presets are available, then load a sample to try selection.</p></div>
+        <div className="select-section-heading"><h3>Workspace presets</h3></div>
         <div className="select-example-stack">
-          <SelectField label="Available presets" options={presetOptions} value={preset} onValueChange={setPreset} placeholder="Choose a preset" emptyMessage="No presets are available yet." hint="Sample presets live in this preview." />
+          <SelectField label="Available presets" options={presetOptions} value={preset} onValueChange={setPreset} placeholder="Choose a preset" emptyMessage="No presets are available yet." />
           <div className="catalog-demo-actions">
             <Button variant="outline" disabled={loaded} onClick={() => setLoaded(true)}>Load sample presets</Button>
             <Button variant="ghost" disabled={!loaded} onClick={() => { setLoaded(false); setPreset(""); }}>Reset presets</Button>
@@ -112,10 +112,10 @@ export function SelectPreview() {
       </section>
 
       <section className="select-section" aria-label="Selection layout examples">
-        <div className="select-section-heading"><h3>Allow room for the label</h3><p>Long options wrap, and right-to-left controls keep their text and indicators aligned.</p></div>
+        <div className="select-section-heading"><h3>Long labels and text direction</h3></div>
         <div className="select-example-grid">
-          <SelectField label="Long option labels" controlSize="lg" options={longOptions} defaultValue="standard" hint="A large control with a longer option and description." />
-          <SelectField label="Right-to-left selection" dir="rtl" options={visibilityOptions} defaultValue="team" hint="A right-to-left control inside this left-to-right page." />
+          <SelectField label="Long option labels" controlSize="lg" options={longOptions} defaultValue="standard" hint="Select quarterly planning to see the full label wrap." />
+          <SelectField label="Right-to-left selection" dir="rtl" options={visibilityOptions} defaultValue="team" hint="The dropdown arrow moves to the left." />
         </div>
       </section>
     </div>

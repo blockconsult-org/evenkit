@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("website form errors and pending failure recovery translate without losing entered values", async ({ page }) => {
-  await page.clock.install();
+  await page.clock.install({ time: new Date("2026-10-25T08:00:00Z") });
   await page.goto("/#localization");
   const section = page.getByRole("region", { name: "Localized website forms", exact: true });
   const form = section.getByRole("form", { name: "Host inquiry", exact: true });
@@ -16,6 +16,8 @@ test("website form errors and pending failure recovery translate without losing 
   await form.getByRole("textbox", { name: "Email", exact: true }).fill("ada@example.test");
   await form.getByRole("textbox", { name: "Message", exact: true }).fill("A retained inquiry.");
   await form.getByRole("checkbox", { name: "Host inquiry consent", exact: true }).check();
+  // Hold the 500ms host response until the translated pending state has been observed.
+  await page.clock.pauseAt(new Date("2026-10-25T09:00:00Z"));
   await form.getByRole("button", { name: "Send inquiry", exact: true }).click();
   await expect(form.getByRole("status")).toHaveText("Sending inquiry…");
   await section.getByRole("button", { name: "Use German forms", exact: true }).click();
@@ -37,7 +39,7 @@ test("website form errors and pending failure recovery translate without losing 
 });
 
 test("blank newsletter diagnostics still block submission and article navigation inherits translated scope", async ({ page }) => {
-  await page.clock.install();
+  await page.clock.install({ time: new Date("2026-10-25T08:00:00Z") });
   await page.goto("/#localization");
   const section = page.getByRole("region", { name: "Localized website forms", exact: true });
   const form = section.getByRole("form", { name: "Host newsletter", exact: true });
@@ -58,6 +60,8 @@ test("blank newsletter diagnostics still block submission and article navigation
   await expect(section.getByRole("heading", { name: "Host section", exact: true })).toBeFocused();
   await form.getByRole("textbox", { name: "Newsletter-E-Mail", exact: true }).fill("newsletter@example.test");
   await form.getByRole("checkbox", { name: "Host newsletter consent", exact: true }).check();
+  // Hold the 500ms host response until the translated pending state has been observed.
+  await page.clock.pauseAt(new Date("2026-10-25T09:00:00Z"));
   await form.getByRole("button", { name: "Anmelden", exact: true }).click();
   await section.getByRole("button", { name: "Use English forms", exact: true }).click();
   await expect(form.getByRole("status")).toHaveText("Submitting subscription…");

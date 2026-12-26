@@ -9,11 +9,15 @@ button.pk-step-content:hover:not(:disabled) { background: var(--pk-color-bg-mute
 button.pk-step-content:focus-visible { outline: var(--pk-border-width-thick) solid var(--pk-color-ring); outline-offset: var(--pk-space-0-5); }
 button.pk-step-content:disabled { opacity: var(--pk-opacity-disabled); cursor: not-allowed; }
 .pk-step-marker { display: inline-flex; flex: 0 0 var(--pk-space-8); align-items: center; justify-content: center; min-height: var(--pk-space-8); border: var(--pk-border-width-hairline) solid var(--pk-color-border-strong); border-radius: var(--pk-radius-full); color: var(--pk-color-fg-muted); font-size: var(--pk-font-size-sm); font-variant-numeric: tabular-nums; }
-[data-state="current"] > .pk-step-content > .pk-step-marker, [data-state="complete"] > .pk-step-content > .pk-step-marker { border-color: var(--pk-color-accent); color: var(--pk-color-accent); background: var(--pk-color-bg-muted); }
+[data-state="current"] > .pk-step-content > .pk-step-marker { border-color: var(--pk-color-accent); color: var(--pk-color-on-accent); background: var(--pk-color-accent); font-weight: var(--pk-font-weight-semibold); }
+[data-state="complete"] > .pk-step-content > .pk-step-marker { border-color: var(--pk-color-accent); color: var(--pk-color-accent); }
 [data-state="error"] > .pk-step-content > .pk-step-marker { border-color: var(--pk-color-danger); color: var(--pk-color-danger); }
 .pk-step-copy { display: flex; flex-direction: column; min-width: 0; gap: var(--pk-space-1); overflow-wrap: anywhere; }
 .pk-step-label { font-size: var(--pk-font-size-sm); font-weight: var(--pk-font-weight-medium); }
 .pk-step-state, .pk-step-description { font-size: var(--pk-font-size-xs); color: var(--pk-color-fg-muted); }
+.pk-step-indicator [aria-current] .pk-step-label { font-weight: var(--pk-font-weight-semibold); }
+.pk-step-indicator [data-state="current"] .pk-step-state { color: var(--pk-color-accent); }
+.pk-step-indicator [data-state="error"] .pk-step-state { color: var(--pk-color-danger); font-weight: var(--pk-font-weight-medium); }
 .pk-step-indicator[data-orientation="vertical"] ol { flex-direction: column; }
 .pk-step-indicator[data-orientation="vertical"] li { border-block-start: 0; border-inline-start: var(--pk-border-width-thick) solid var(--pk-color-border); padding-block-start: 0; padding-inline-start: var(--pk-space-2); }
 .pk-step-indicator[data-orientation="vertical"] li:is([data-state="current"], [data-state="complete"]) { border-color: var(--pk-color-accent); }

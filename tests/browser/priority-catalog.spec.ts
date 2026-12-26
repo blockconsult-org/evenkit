@@ -3,8 +3,8 @@ import { entries } from "../../apps/catalog/src/catalog-data.js";
 import { themeNames } from "@evenkit/tokens";
 
 // Package/type checks cannot detect long labels escaping a themed page or a
-// missing lazy preview. Exercise every priority route at the contract widths.
-for (const entry of entries.filter(item => item.inventoryIds?.length)) {
+// missing lazy preview. Exercise every catalog route at the contract widths.
+for (const entry of entries) {
   test(`${entry.name} loads and fits the theme and viewport contracts`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
@@ -35,6 +35,7 @@ for (const entry of entries.filter(item => item.inventoryIds?.length)) {
             if (root.scrollWidth > window.innerWidth + 1) failures.push(`${theme}/${mode}: page ${root.scrollWidth}px exceeds ${window.innerWidth}px`);
             const preview = document.querySelector(".catalog-preview-content");
             if (!(preview instanceof HTMLElement) || preview.clientWidth === 0) failures.push(`${theme}/${mode}: preview missing`);
+            else if (preview.scrollWidth > preview.clientWidth + 1) failures.push(`${theme}/${mode}: preview ${preview.scrollWidth}px exceeds ${preview.clientWidth}px`);
             for (const dialog of document.querySelectorAll<HTMLElement>('.pk-dialog-content[data-state="open"]')) {
               const bounds = dialog.getBoundingClientRect();
               if (bounds.left < -1 || bounds.right > window.innerWidth + 1) failures.push(`${theme}/${mode}: dialog exceeds viewport`);

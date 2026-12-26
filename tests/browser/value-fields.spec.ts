@@ -137,6 +137,11 @@ test("numeric recipes submit major currency units, percentage points and measure
   await form.getByRole("button", { name: "Capture budget", exact: true }).click();
   await expect(form.getByRole("status").last()).toContainText("Budget: 1250.5 EUR · Contingency: 12.5% · Weight: 2.75 kg.");
   const budget = page.getByRole("spinbutton", { name: "Project budget", exact: true });
+  await expect(budget).toHaveAccessibleDescription(/EUR/);
+  await expect(form.getByRole("spinbutton", { name: "Shipment weight" })).toHaveAccessibleDescription(/kg/);
+  await form.getByRole("spinbutton", { name: "Contingency" }).fill("");
+  await form.getByRole("button", { name: "Capture budget", exact: true }).click();
+  await expect(form.getByRole("status").last()).toContainText("Contingency: not set");
   await budget.fill("2000");
   await form.evaluate(node => node.addEventListener("reset", event => event.preventDefault(), { once: true }));
   await form.getByRole("button", { name: "Reset budget", exact: true }).click();

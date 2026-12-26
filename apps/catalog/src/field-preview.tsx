@@ -17,6 +17,7 @@ export function FieldPreview() {
   const [name, setName] = useState("");
   const [notes, setNotes] = useState("");
   const [alias, setAlias] = useState("");
+  const [invalidEmail, setInvalidEmail] = useState(true);
   const [attempted, setAttempted] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const currentNameError = attempted ? nameError(name) : "";
@@ -49,7 +50,7 @@ export function FieldPreview() {
   return (
     <div className="field-workbench">
       <section className="field-section" aria-label="Form validation example">
-        <div className="field-section-heading"><h3>Make the next step clear</h3><p>Labels, hints, and errors stay with their fields. Submit this form to try validation and recovery.</p></div>
+        <div className="field-section-heading"><h3>Project details</h3></div>
         <form className="field-preview-form" noValidate onSubmit={submit} onReset={reset}>
           <TextField
             ref={nameRef}
@@ -75,22 +76,22 @@ export function FieldPreview() {
               rows={3}
               maxLength={240}
               placeholder="A few details for your team"
-              hint={<><p>Add context for your team.</p><p>Use at least 12 characters if you include notes.</p></>}
+              hint={currentNotesError ? undefined : "Use at least 12 characters or leave notes empty."}
               error={currentNotesError ? <p>{currentNotesError}</p> : undefined}
               aria-describedby="preview-notes-count"
               value={notes}
               onChange={(event) => { setNotes(event.target.value); setSubmitted(false); }}
             />
-            <p className="field-character-count" id="preview-notes-count">{notes.length} / 240 characters</p>
+            <p className="field-character-count" id="preview-notes-count"><bdi>{notes.length} / 240 characters</bdi></p>
           </div>
           <div className="catalog-demo-actions"><Button type="submit">Submit preview</Button><Button type="reset" variant="outline">Reset preview</Button></div>
-          <p className="field-caption">This form runs in your browser.</p>
+          {!submitted && <p className="field-caption">This form runs in your browser.</p>}
           {submitted && <ActionMessage tone="success">Preview submitted. No data was sent or stored.</ActionMessage>}
         </form>
       </section>
 
       <section className="field-section" aria-label="Input adornments">
-        <div className="field-section-heading"><h3>Keep context inside the control</h3><p>Add a leading icon, a suffix, or an action with its own accessible name.</p></div>
+        <div className="field-section-heading"><h3>Prefixes, suffixes and clear actions</h3></div>
         <div className="field-example-grid">
           <TextField
             ref={aliasRef}
@@ -105,7 +106,7 @@ export function FieldPreview() {
           <TextField label="Contact email" type="email" defaultValue="team@example.com" startAdornment={<MailIcon size="sm" />} hint="Use the address your team checks." />
           <TextField label="Project address" defaultValue="spring-launch" endAdornment={<span>.project.test</span>} hint="The full address ends in .project.test." />
           <TextField label="Long address parts" defaultValue="spring" startAdornment={<span>organization.projects.</span>} endAdornment={<span>.collaboration.workspace.test</span>} hint="Long prefixes and suffixes wrap to keep the value editable." />
-          <TextField label="Right-to-left address" dir="rtl" defaultValue="spring" startAdornment={<span>team.</span>} endAdornment={<span>.project.test</span>} hint="A right-to-left control inside this left-to-right page." />
+          <TextField label="Right-to-left address" dir="rtl" defaultValue="spring" startAdornment={<bdi>team.</bdi>} endAdornment={<bdi dir="ltr">.project.test</bdi>} hint="The prefix follows the leading edge of the field." />
         </div>
       </section>
 
@@ -114,12 +115,13 @@ export function FieldPreview() {
         <div className="field-example-grid">
           <TextField label="Workspace reference" defaultValue="workspace-demo" readOnly hint="Select and copy this assigned reference." />
           <TextField label="Workspace ID" defaultValue="workspace-locked" disabled hint="Unavailable while the workspace is being created." />
-          <TextField label="Email address" type="email" defaultValue="not-an-email" error="Enter an email address, such as name@example.com." />
+          <TextField label="Email address" type="email" defaultValue="not-an-email" onChange={event => setInvalidEmail(!event.currentTarget.validity.valid)}
+            error={invalidEmail ? "Enter an email address, such as name@example.com." : undefined} />
         </div>
       </section>
 
       <section className="field-section" aria-label="Field sizes">
-        <div className="field-section-heading"><h3>A shared size scale</h3><p>Choose the density for the form. Touch layouts keep room for an accurate tap.</p></div>
+        <div className="field-section-heading"><h3>Field sizes</h3><p>Touch layouts keep each field at least 44 pixels tall.</p></div>
         <div className="field-size-grid">
           <TextField label="Small field" controlSize="sm" placeholder="Compact control" />
           <TextField label="Medium field" controlSize="md" placeholder="Default control" />

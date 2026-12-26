@@ -99,8 +99,8 @@ test("corner choice persists across previews, themes and portals", async ({ page
 
   await page.goto("/#appearance-preferences");
   const appearanceSample = page.locator(".account-appearance-sample");
-  await expect(appearanceSample.getByRole("button", { name: "Primary action", exact: true })).toHaveCSS("border-radius", "0px");
-  await expect(appearanceSample.getByRole("button", { name: "Secondary action", exact: true })).toHaveCSS("border-radius", "0px");
+  await expect(appearanceSample.getByRole("button", { name: "Add €100", exact: true })).toHaveCSS("border-radius", "0px");
+  await expect(appearanceSample.getByRole("button", { name: "Reset budget", exact: true })).toHaveCSS("border-radius", "0px");
 
   await page.goto("/#tokens");
   await chooseOption(page, "Token category", "Shape & elevation");

@@ -67,11 +67,11 @@ test("CSV preview separates invalid and duplicate rows and retries only failed i
   const flow = page.getByRole("region", { name: "Import contacts", exact: true });
   await flow.getByLabel("CSV file", { exact: true }).setInputFiles({ name: "contacts.csv", mimeType: "text/csv", buffer: Buffer.from('Name,Email,Team\r\nMira,mira@example.com,Design\r\nJon,jon@example.com,Content\r\nBad,,Research\r\nMira,mira@example.com,Design\r\n"=SUM(1,2)",,Research\r\n') });
   await flow.getByRole("button", { name: "Preview rows" }).click();
-  await expect(flow).toContainText("2 ready to import · 2 invalid · 1 duplicates skipped");
+  await expect(flow).toContainText("2 ready to import · 2 invalid · 1 duplicate skipped");
   await flow.getByRole("button", { name: "Import valid rows" }).click();
-  await expect(flow.getByRole("status").first()).toHaveText("Import finished. 1 imported; 1 rows remain to import.");
+  await expect(flow.getByRole("status").first()).toHaveText("Import finished. 1 imported. 1 row remains to import.");
   await flow.getByRole("button", { name: "Retry remaining rows" }).click();
-  await expect(flow.getByRole("status").first()).toHaveText("Import finished. 2 imported; 0 rows remain to import.");
+  await expect(flow.getByRole("status").first()).toHaveText("Import finished. 2 imported. 0 rows remain to import.");
   const contacts = page.getByRole("region", { name: "Imported contacts", exact: true });
   await expect(contacts.getByRole("listitem")).toHaveCount(2);
   const download = page.waitForEvent("download");
@@ -102,6 +102,6 @@ test("CSV cancellation retains committed rows and lets remaining rows resume", a
   await expect(flow.getByRole("status").first()).toContainText("Import stopped.");
   await expect(flow.getByRole("button", { name: "Retry remaining rows" })).toBeFocused();
   await flow.getByRole("button", { name: "Retry remaining rows" }).click();
-  await expect(flow.getByRole("status").first()).toHaveText("Import finished. 3 imported; 0 rows remain to import.");
+  await expect(flow.getByRole("status").first()).toHaveText("Import finished. 3 imported. 0 rows remain to import.");
   await expect(page.getByRole("region", { name: "Imported contacts", exact: true }).getByRole("listitem")).toHaveCount(3);
 });

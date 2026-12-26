@@ -45,6 +45,30 @@ test("website shell connects its skip link and mobile navigation to host content
   await expect(drawer).toBeHidden();
   await expect(stage.locator(`[id="${targetId}"]`)).toBeFocused();
   await expect(stage.getByRole("navigation", { name: "Explore the example", exact: true })).toBeVisible();
+  const footer = stage.getByRole("navigation", { name: "Explore the example", exact: true });
+  await footer.getByRole("link", { name: "The studio", exact: true }).press("Enter");
+  await expect(stage.getByRole("heading", { name: "The studio", exact: true })).toBeFocused();
+});
+
+test("inquiry draft and session details have distinct keyboard actions", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/#website-cta");
+  const stage = page.locator(".website-preview-stage");
+  const note = stage.locator("summary");
+  await note.press("Enter");
+  await expect(stage.getByText(/Bring a pencil/)).toBeVisible();
+  const trigger = stage.getByRole("button", { name: "Prepare an inquiry", exact: true });
+  await trigger.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Prepare an inquiry", exact: true });
+  const draft = dialog.getByRole("textbox", { name: "Inquiry draft", exact: true });
+  await draft.fill(" ");
+  await expect(dialog.getByRole("button", { name: "Copy inquiry" })).toBeDisabled();
+  await draft.fill("Could we study a twig?");
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await trigger.press("Enter");
+  await expect(draft).toHaveValue("Could we study a twig?");
+  await expectContained(page, dialog);
 });
 
 test("FAQ questions retain section headings and keyboard disclosure", async ({ page }) => {
@@ -196,6 +220,11 @@ test("article contents move keyboard focus and code scrolls within the reading c
   await contents.getByRole("link", { name: "Describe the specimen", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(stage.getByRole("heading", { name: "Describe the specimen", level: 4 })).toBeFocused();
+  await expect.poll(() => page.evaluate(() => {
+    const top = document.activeElement?.getBoundingClientRect().top ?? -1;
+    const header = document.querySelector(".pk-admin-header")?.getBoundingClientRect().bottom ?? 0;
+    return top >= header && top < window.innerHeight / 2;
+  })).toBe(true);
   const code = stage.getByRole("region", { name: "Notebook example (JSON)", exact: true });
   await code.focus();
   await expect(code).toBeFocused();
@@ -215,6 +244,7 @@ test("article contents move keyboard focus and code scrolls within the reading c
   await expect.poll(() => code.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
   await expectContained(page, stage);
   await page.getByRole("checkbox", { name: "Preview RTL", exact: true }).check();
+  await expect(stage.locator("article")).toHaveCSS("direction", "rtl");
   await expect(code).toHaveCSS("direction", "ltr");
   await expectContained(page, stage);
 });

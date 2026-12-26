@@ -3,7 +3,7 @@
 import { forwardRef, useId, type ReactNode } from "react";
 import { classes } from "./classes.js";
 import { ActionMessage } from "./feedback.js";
-import { CheckIcon, ShieldIcon } from "./icons.js";
+import { CheckIcon } from "./icons.js";
 import { LocaleDirectionProvider, useLocaleDirection } from "./localization.js";
 
 export interface AuthLayoutProps {
@@ -28,7 +28,6 @@ export function AuthLayout({ brand, title, description, footer, children, conten
         {brand ? <div className="pk-auth-brand">{brand}</div> : null}
         <div className="pk-auth-card">
           <header className="pk-auth-header">
-            <span className="pk-auth-mark" aria-hidden="true"><ShieldIcon /></span>
             <Heading className="pk-auth-title" id={headingId}>{title}</Heading>
             {description ? <div className="pk-auth-description">{description}</div> : null}
           </header>

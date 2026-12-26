@@ -27,7 +27,7 @@ test("sliders preserve decimal values, submit once, and respect cancellable nati
 test("numeric alternatives retain incomplete and off-step drafts and block submission", async ({ page }) => {
   await page.goto("/#slider-field");
   const form = page.getByRole("form", { name: "Opacity settings" });
-  const result = page.getByRole("region", { name: "Sliders and ranges live preview", exact: true }).getByRole("status");
+  const result = form.getByRole("status");
   const slider = form.getByRole("slider", { name: "Overlay opacity", exact: true });
   const number = form.getByRole("textbox", { name: "Opacity value", exact: true });
   await number.fill("0,");
@@ -77,8 +77,11 @@ test("range handles cannot cross and controlled values synchronize both numeric 
   await form.getByRole("button", { name: "Set budget to 30–60", exact: true }).click();
   await expect(lowerNumber).toHaveValue("30");
   await expect(upperNumber).toHaveValue("60");
+  await form.getByRole("button", { name: "Apply budget", exact: true }).click();
+  await expect(form.getByRole("status")).toHaveText("Budget: 30 to 60.");
   expect(await form.evaluate(node => Array.from(new FormData(node as HTMLFormElement).entries()))).toEqual([["budgetMin", "30"], ["budgetMax", "60"]]);
   await form.getByRole("button", { name: "Reset budget", exact: true }).click();
+  await expect(form.getByRole("status")).toBeEmpty();
   await expect(lowerNumber).toHaveValue("20");
   await expect(upperNumber).toHaveValue("80");
   await expect(lower).toHaveAttribute("aria-valuenow", "20");
@@ -88,6 +91,30 @@ test("range handles cannot cross and controlled values synchronize both numeric 
   await expect(decimalUpper).toHaveAttribute("aria-valuenow", "0.3");
   await decimalUpper.press("ArrowLeft");
   await expect(decimalUpper).toHaveAttribute("aria-valuenow", "0.3");
+});
+
+test("inherited direction keeps both range handles on the indicator and reverses the arrow keys", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto("/#slider-field");
+  const form = page.getByRole("form", { name: "Budget range" });
+  const lower = form.getByRole("slider", { name: "Budget Minimum budget", exact: true });
+  const offsets = () => form.evaluate(node => {
+    const fill = node.querySelector(".pk-slider-indicator")!.getBoundingClientRect();
+    const rtl = getComputedStyle(node).direction === "rtl";
+    return Array.from(node.querySelectorAll(".pk-slider-thumb"), (thumb, index) => {
+      const handle = thumb.getBoundingClientRect();
+      const edge = (index === 0) === rtl ? fill.right : fill.left;
+      return Math.abs(handle.left + handle.width / 2 - edge);
+    });
+  });
+  await expect(lower).toHaveAttribute("aria-valuenow", "20");
+  for (const dir of ["rtl", "ltr"]) {
+    await form.evaluate((node, next) => node.setAttribute("dir", next), dir);
+    await expect.poll(offsets).toEqual([expect.any(Number), expect.any(Number)]);
+    await expect.poll(async () => Math.max(...await offsets())).toBeLessThan(1);
+    await lower.press("ArrowLeft");
+    await expect(lower).toHaveAttribute("aria-valuenow", dir === "rtl" ? "25" : "20");
+  }
 });
 
 test("RTL keys and read-only or disabled sliders preserve their interaction contracts", async ({ page }) => {

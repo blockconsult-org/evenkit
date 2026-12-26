@@ -122,8 +122,8 @@ export function GuidedTour({ steps, open, stepId, onStepChange, onDismiss, onFin
       <DialogHeader><p className="pk-tour-progress">{text.progress(index + 1, steps.length, locale)}</p><ol className="pk-tour-step-track" aria-hidden="true">{steps.map((item, itemIndex) => <li key={item.id} data-state={itemIndex < index ? "complete" : itemIndex === index ? "current" : "upcoming"} />)}</ol><DialogTitle ref={title} tabIndex={-1}>{step.title}</DialogTitle><DialogDescription asChild><div>{step.description}</div></DialogDescription></DialogHeader>
       {step.target && !target ? <p className="pk-tour-unavailable" role="status">{text.unavailable}</p> : null}
       {nextStep ? <p className="pk-tour-next-preview">{text.upNext?.(nextStep.title)}</p> : null}
-      <DialogFooter><Button variant="ghost" size="sm" startIcon={<ArrowLeftIcon />} disabled={index === 0} onClick={() => { const previous = steps[index - 1]; if (previous) onStepChange(previous.id); }}>{text.previous}</Button>
-        <Button size="sm" endIcon={index === steps.length - 1 ? <CheckIcon /> : <ArrowRightIcon />} onClick={() => { const next = steps[index + 1]; if (next) onStepChange(next.id); else onFinish(); }}>{index === steps.length - 1 ? text.finish : step.target && !target ? text.skip : text.next}</Button>
+      <DialogFooter><Button variant="ghost" size="sm" startIcon={<ArrowLeftIcon className="pk-tour-direction" />} disabled={index === 0} onClick={() => { const previous = steps[index - 1]; if (previous) onStepChange(previous.id); }}>{text.previous}</Button>
+        <Button size="sm" endIcon={index === steps.length - 1 ? <CheckIcon /> : <ArrowRightIcon className="pk-tour-direction" />} onClick={() => { const next = steps[index + 1]; if (next) onStepChange(next.id); else onFinish(); }}>{index === steps.length - 1 ? text.finish : step.target && !target ? text.skip : text.next}</Button>
       </DialogFooter>
     </DialogContent></Dialog>
   </LocaleDirectionProvider>;

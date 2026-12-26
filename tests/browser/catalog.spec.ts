@@ -74,7 +74,7 @@ test("appearance icon follows the system until a keyboard choice and remembers t
   await toLight.press("Enter");
   await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
   await expect(toDark).toBeFocused();
-  const primary = page.getByRole("button", { name: "Primary action", exact: true });
+  const primary = page.getByRole("button", { name: "Start review", exact: true });
   const neutralColor = await primary.evaluate(element => getComputedStyle(element).backgroundColor);
   await chooseOption(page, "Theme", "Grove");
   await expect(primary).not.toHaveCSS("background-color", neutralColor);
@@ -227,7 +227,7 @@ test("dialog contains focus, inherits the theme, closes with Escape and restores
 test("narrow layouts preserve controls and recoverable feedback", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/#buttons");
-  const primary = page.getByRole("button", { name: "Primary action", exact: true });
+  const primary = page.getByRole("button", { name: "Start review", exact: true });
   expect((await primary.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   await expect(page.getByRole("button", { name: "Disabled action" })).toBeDisabled();
   const loading = page.getByRole("button", { name: "Loading state", exact: true });

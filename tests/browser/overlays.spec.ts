@@ -52,6 +52,13 @@ test("popovers and menus remain usable above a modal and restore focus within it
   await popup.getByRole("button", { name: "Done", exact: true }).click();
   await expect(sharing).toBeFocused();
   await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("Launch review is shared with Launch reviewers.");
+  await sharing.click();
+  await expect(group).toHaveValue("Launch reviewers");
+  await group.fill("Discard this change");
+  await popup.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(sharing).toBeFocused();
+  await expect(dialog).toContainText("Launch review is shared with Launch reviewers.");
   const actions = dialog.getByRole("button", { name: "Actions in dialog" });
   await actions.click();
   await page.getByRole("menuitem", { name: "Prepare review link" }).click();
@@ -236,12 +243,14 @@ test("account menus preserve controlled preferences and show host-owned sign-out
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
   await expect(page.getByRole("status").filter({ hasText: "Appearance preference: dark" })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 380 });
   await trigger.click();
   const signOut = page.getByRole("menuitem", { name: "Sign out", exact: true });
   await signOut.focus();
   await signOut.press("Enter");
   await expect(page.getByRole("menu")).toBeFocused();
   await expect(page.getByRole("alert")).toContainText("The local sign-out attempt failed");
+  await expect(page.getByRole("alert")).toBeInViewport({ ratio: 0.99 });
   await page.getByRole("menuitem", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(trigger).toBeFocused();

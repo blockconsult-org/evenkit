@@ -46,11 +46,11 @@ function Message({ message, labels, copyable, streaming, renderMessage, dir }: {
   }
   return <article className="pk-chat-message" data-role={message.role} data-has-attachments={Boolean(message.attachments?.length) || undefined}>
     <div className="pk-chat-message-author">{message.role === "assistant" && <MessageSquareIcon size="sm" />}<span>{message.role === "user" ? labels.user : labels.assistant}</span></div>
-    {(renderMessage || message.content || !(message.attachments?.length || message.sources?.length)) && <div className="pk-chat-message-content">{renderMessage ? renderMessage(message) : message.format === "markdown" ? <ChatMarkdown content={message.content} streaming={streaming} /> : message.content}</div>}
+    {(renderMessage || message.content || !(message.attachments?.length || message.sources?.length)) && <div className="pk-chat-message-content">{renderMessage ? renderMessage(message) : message.format === "markdown" ? <ChatMarkdown content={message.content} streaming={streaming} /> : <bdi>{message.content}</bdi>}</div>}
     {message.attachments && <ChatAttachments attachments={message.attachments} />}
     {message.sources && <ChatSources sources={message.sources} dir={dir} />}
     {copyable && message.content.trim() && <div className="pk-chat-message-actions">
-      <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="xs" shape="icon" aria-label={copied ? labels.copied : labels.copy} onClick={() => { void copy(); }}>{copied ? <CheckIcon size="sm" /> : <CopyIcon size="sm" />}</Button></TooltipTrigger><TooltipContent>{copied ? labels.copied : labels.copy}</TooltipContent></Tooltip>
+      <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="sm" shape="icon" aria-label={copied ? labels.copied : labels.copy} onClick={() => { void copy(); }}>{copied ? <CheckIcon size="sm" /> : <CopyIcon size="sm" />}</Button></TooltipTrigger><TooltipContent>{copied ? labels.copied : labels.copy}</TooltipContent></Tooltip>
       <span className={copyState === "error" ? "pk-chat-copy-error" : "pk-chat-visually-hidden"} role="status">{copyState === "error" ? labels.copyFailed : copied ? labels.copied : ""}</span>
     </div>}
   </article>;
@@ -104,16 +104,16 @@ export function ChatMessages({ messages, activeConversationId, status, error, la
           <span className="pk-chat-empty-icon" aria-hidden="true"><MessageSquareIcon size="lg" /></span>
           <h3>{labels.emptyTitle}</h3><p>{labels.emptyDescription}</p>
           {suggestions.length > 0 && <div className="pk-chat-suggestions" aria-label={labels.suggestions}>
-            {suggestions.map((suggestion, index) => <Button key={`${index}-${suggestion}`} variant="outline" onClick={() => onSuggestion(suggestion)}>{suggestion}</Button>)}
+            {suggestions.map((suggestion, index) => <Button key={`${index}-${suggestion}`} variant="outline" onClick={() => onSuggestion(suggestion)}><bdi>{suggestion}</bdi></Button>)}
           </div>}
         </div>}
         {messages.map(message => <Message key={message.id} message={message} labels={labels} dir={dir} renderMessage={renderMessage} streaming={message.id === streamingMessageId} copyable={message.role === "assistant" && message.id !== streamingMessageId} />)}
         {busy && <div className="pk-chat-responding"><Spinner aria-hidden="true" /><span>{labels.responding}</span></div>}
         {status === "error" && <div className="pk-chat-error" role="alert"><p>{error || labels.error}</p>{onRetry && <Button variant="outline" size="sm" startIcon={<RotateCcwIcon size="sm" />} onClick={onRetry}>{labels.retry}</Button>}</div>}
-        {status === "idle" && lastUser && onRetry && <div className="pk-chat-retry"><Tooltip><TooltipTrigger asChild><Button variant="ghost" size="xs" shape="icon" aria-label={labels.retry} onClick={onRetry}><RotateCcwIcon size="sm" /></Button></TooltipTrigger><TooltipContent>{labels.retry}</TooltipContent></Tooltip></div>}
+        {status === "idle" && lastUser && onRetry && <div className="pk-chat-retry"><Tooltip><TooltipTrigger asChild><Button variant="ghost" size="sm" shape="icon" aria-label={labels.retry} onClick={onRetry}><RotateCcwIcon size="sm" /></Button></TooltipTrigger><TooltipContent>{labels.retry}</TooltipContent></Tooltip></div>}
       </div>
     </div>
-    {showJump && <div className="pk-chat-jump"><Tooltip><TooltipTrigger asChild><Button variant="secondary" size="xs" shape="icon" aria-label={labels.jumpToLatest} onClick={() => { viewport.current?.focus({ preventScroll: true }); scrollToLatest(); }}><ArrowDownIcon size="sm" /></Button></TooltipTrigger><TooltipContent>{labels.jumpToLatest}</TooltipContent></Tooltip></div>}
+    {showJump && <div className="pk-chat-jump"><Tooltip><TooltipTrigger asChild><Button variant="secondary" size="sm" shape="icon" aria-label={labels.jumpToLatest} onClick={() => { viewport.current?.focus({ preventScroll: true }); scrollToLatest(); }}><ArrowDownIcon size="sm" /></Button></TooltipTrigger><TooltipContent>{labels.jumpToLatest}</TooltipContent></Tooltip></div>}
     <span className="pk-chat-visually-hidden" role="status">{busy ? labels.responding : status === "idle" ? lastAssistant?.content : ""}</span>
   </div>;
 }

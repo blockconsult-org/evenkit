@@ -17,6 +17,6 @@ export function ExpansionPreview({ id }: { id: string }) {
   if (id === "theme-builder") return <ThemeBuilderPreview />;
   if (id === "form-integration") return <FormIntegrationPreview />;
   if (id === "localization") return <LocalizationPreview />;
-  if (["expanded-table-rows", "saved-table-views", "virtualized-table", "editable-table"].includes(id)) return <TableExpansionPreview />;
+  if (id === "expanded-table-rows" || id === "saved-table-views" || id === "virtualized-table" || id === "editable-table") return <TableExpansionPreview id={id} />;
   return null;
 }

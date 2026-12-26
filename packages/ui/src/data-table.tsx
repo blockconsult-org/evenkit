@@ -237,7 +237,7 @@ export function DataTable<T extends object>({
         data-virtualized={virtualWindow ? true : undefined} aria-describedby={virtualization ? `${id}-window-help` : undefined}
         style={virtualWindow?.height && Number.isFinite(virtualWindow.height) && virtualWindow.height > 0 ? { maxBlockSize: virtualWindow.height } : undefined}>
         <table aria-rowcount={virtualization && showRows ? logicalRowCount : undefined}>
-          <caption>{caption}</caption>
+          <caption><span><bdi>{caption}</bdi></span></caption>
           <thead><tr aria-rowindex={virtualization && showRows ? 1 : undefined}>
             {expansion ? <th scope="col" className="pk-data-table-expansion"><span className="pk-visually-hidden">{expansion.columnLabel ?? expansionLabels.column}</span></th> : null}
             {selection ? <th scope="col" className="pk-data-table-selection"><Checkbox className="pk-data-table-checkbox" aria-label={labels.selectPage} checked={table.getIsAllPageRowsSelected() ? true : table.getIsSomePageRowsSelected() ? "indeterminate" : false} onCheckedChange={checked => table.toggleAllPageRowsSelected(checked === true)} disabled={controlsDisabled || rows.length === 0} /></th> : null}
@@ -267,7 +267,7 @@ export function DataTable<T extends object>({
         </table>
       </div>
       <div className="pk-data-table-footer">
-        <p role="status" aria-atomic="true">{status}</p>
+        <p role="status" aria-atomic="true"><bdi>{status}</bdi></p>
         <div ref={paginationRef} className="pk-data-table-pagination">
           <div className="pk-data-table-page-size"><Label htmlFor={`${id}-size`}>{labels.rowsPerPage}</Label><Select ref={pageSizeRef} id={`${id}-size`} controlSize="sm" value={String(pageSize)} options={sizeOptions} disabled={controlsDisabled} onValueChange={(value) => { if (remote) remote.onQueryChange({ ...remote.query, pageSize: Number(value), pageIndex: 0 }); else { table.setPageSize(Number(value)); table.firstPage(); } }} /></div>
           <span>{unavailable ? labels.pageUnavailable : pageResetPending ? labels.updatingPage : labels.page(Math.min(pageIndex + 1, Math.max(1, table.getPageCount())), Math.max(1, table.getPageCount()), locale)}</span>

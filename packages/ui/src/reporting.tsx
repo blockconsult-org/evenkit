@@ -102,15 +102,19 @@ export function ExportAction({ state, onPrepare, onCancel, onRetry, label: suppl
   const cancelRef = useExportFocusReturn(prepareRef);
   const downloadRef = useExportFocusReturn(prepareRef);
   const pending = state.status === "preparing" || state.status === "progress";
+  const action = state.status === "error" ? labels.retry : state.status === "ready" ? labels.prepareAnother : label;
   const progress = state.status === "progress" && Number.isFinite(state.value) ? Math.max(0, Math.min(100, state.value)) : undefined;
   const message = state.status === "idle" ? "" : state.message ?? (state.status === "ready" ? labels.ready : state.status === "progress" ? labels.preparingFile : labels.preparing);
   return <LocaleDirectionProvider dir={dir}><div className={classes("pk-export-action", className)} dir={dir} data-state={state.status} role="group" aria-label={label}>
     <div className="pk-export-buttons">
-      <IconButton ref={prepareRef} label={state.status === "error" ? labels.retry : state.status === "ready" ? labels.prepareAnother : label} variant="outline" disabled={disabled} aria-disabled={pending || undefined} aria-describedby={`${id}-status`} onClick={() => { if (!pending) { if (state.status === "error") (onRetry ?? onPrepare)(); else onPrepare(); } }}>
-        {state.status === "error" || state.status === "ready" ? <RotateCcwIcon size="sm" /> : <DownloadIcon size="sm" />}
-      </IconButton>
+      <Button ref={prepareRef} aria-label={action} size="sm" variant={state.status === "ready" ? "ghost" : "outline"}
+        startIcon={state.status === "error" || state.status === "ready" ? <RotateCcwIcon size="sm" /> : <DownloadIcon size="sm" />}
+        disabled={disabled} aria-disabled={pending || undefined} aria-describedby={`${id}-status`}
+        onClick={() => { if (!pending) (state.status === "error" ? onRetry ?? onPrepare : onPrepare)(); }}>
+        {action}
+      </Button>
       {pending && onCancel ? <IconButton ref={cancelRef} label={labels.cancel} variant="ghost" disabled={disabled} onClick={() => { prepareRef.current?.focus(); onCancel(); }}><XIcon size="sm" /></IconButton> : null}
-      {state.status === "ready" ? <ButtonLink ref={downloadRef} href={disabled ? undefined : state.href} download={state.fileName ?? true} aria-disabled={disabled || undefined} tabIndex={disabled ? -1 : undefined}>{labels.download}</ButtonLink> : null}
+      {state.status === "ready" ? <ButtonLink ref={downloadRef} size="sm" startIcon={<DownloadIcon size="sm" />} href={disabled ? undefined : state.href} download={state.fileName ?? true} aria-disabled={disabled || undefined} tabIndex={disabled ? -1 : undefined}>{labels.download}</ButtonLink> : null}
     </div>
     <div className={classes("pk-export-feedback", !pending && !message && "pk-visually-hidden")}>
       {pending ? <Progress label={labels.progress} {...(progress === undefined ? {} : { value: progress })} /> : null}

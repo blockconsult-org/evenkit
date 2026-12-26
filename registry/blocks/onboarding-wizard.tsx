@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ActionMessage, ArrowLeftIcon, Button, FormErrorSummary, IconButton, LocaleDirectionProvider, SaveIcon, StepIndicator, useComponentLabels, useLocaleDirection, type StepIndicatorItem } from "@evenkit/ui";
+import { ActionMessage, Button, FormErrorSummary, LocaleDirectionProvider, SaveIcon, StepIndicator, useComponentLabels, useLocaleDirection, type StepIndicatorItem } from "@evenkit/ui";
 
 export interface OnboardingWizardLabels {
   title: string; submit: string; successTitle: string; successDescription: string; review: string; reviewHeading: string; noSteps: string; progress: (title: string) => string;
@@ -218,7 +218,13 @@ export function OnboardingWizard<Data>({ initialData, steps, renderReview, onSub
     {complete ? <div>{successContent ?? <p>{labels.successDescription}</p>}</div> : <form className="pk-wizard-form" noValidate aria-labelledby={`${id}-heading`} onSubmit={event => { event.preventDefault(); void advance(); }}>
       <FormErrorSummary ref={summary} errors={errors} />
       <fieldset className="pk-wizard-fields" disabled={busy} aria-busy={pending !== null} aria-labelledby={`${id}-heading`}>{reviewing ? renderReview(data, editStep) : step?.render({ data, update, errors, disabled: busy })}</fieldset>
-      <div className="pk-wizard-actions"><div>{storage ? <IconButton label={labels.saveDraft} disabled={busy} onClick={() => { void saveDraft(); }}><SaveIcon size="sm" /></IconButton> : null}</div><div><IconButton label={labels.back} variant="outline" disabled={busy || stepIndex === 0} onClick={() => changeStep(stepIndex - 1)}><ArrowLeftIcon size="sm" /></IconButton><Button type="submit" disabled={busy} loading={pending === "submitting"}>{reviewing ? submitError ? labels.retrySubmit : submitLabel ?? labels.submit : labels.continue}</Button></div></div>
+      <div className="pk-wizard-actions">
+        <div>{storage ? <Button variant="ghost" startIcon={<SaveIcon size="sm" />} disabled={busy} onClick={() => { void saveDraft(); }}>{labels.saveDraft}</Button> : null}</div>
+        <div>
+          <Button variant="outline" disabled={busy || stepIndex === 0} onClick={() => changeStep(stepIndex - 1)}>{labels.back}</Button>
+          <Button type="submit" disabled={busy} loading={pending === "submitting"}>{reviewing ? submitError ? labels.retrySubmit : submitLabel ?? labels.submit : labels.continue}</Button>
+        </div>
+      </div>
     </form>}
     <p className="pk-wizard-status" role="status">{pending ? labels[pending] : note ? labels[note] : ""}</p>
     {pending ? <div><Button ref={cancelControl} variant="outline" size="sm" onClick={cancel}>{pending === "submitting" ? labels.cancelSetup : labels.cancelOperation}</Button></div> : null}

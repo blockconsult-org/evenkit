@@ -7,7 +7,7 @@ import { ActionMessage } from "./feedback.js";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "./dialog.js";
 import { ChatMarkdown } from "./chat-markdown.js";
 import { SearchResults, useSearchResults, type SearchFacet, type SearchLoader, type SearchRequestContext, type SearchResultsLabels } from "./search-results.js";
-import { ArrowLeftIcon, ArrowRightIcon, CircleHelpIcon, FileTextIcon, MessageSquareIcon } from "./icons.js";
+import { ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon, FileTextIcon, MessageSquareIcon } from "./icons.js";
 import { classes } from "./classes.js";
 import { LocaleDirectionProvider, useComponentLabels, useLocale, useLocaleDirection } from "./localization.js";
 import { useDeferredFocus } from "./use-deferred-focus.js";
@@ -166,7 +166,7 @@ function HelpCenterSession({ contextKey, categories, facets, onSearch, onLoadArt
   }
   const articleCategory = categories.find(category => category.articles.some(item => item.id === selected));
   return <LocaleDirectionProvider dir={props.dir}><section {...props} dir={props.dir ?? dir} className={classes("pk-help-center", className)} aria-labelledby={`${id}-title`}>
-    <header className="pk-help-header"><div className="pk-help-introduction"><span className="pk-help-symbol" aria-hidden="true"><CircleHelpIcon size="lg" /></span><div><h2 id={`${id}-title`}>{text.title}</h2>{text.description ? <p>{text.description}</p> : null}</div></div>
+    <header className="pk-help-header"><div className="pk-help-introduction"><h2 id={`${id}-title`}>{text.title}</h2>{text.description ? <p>{text.description}</p> : null}</div>
       <Dialog open={contactOpen} onOpenChange={setContactOpen}><DialogTrigger asChild><Button variant="outline" startIcon={<MessageSquareIcon />} onClick={() => { supportTrigger.current = null; }}>{text.contact}</Button></DialogTrigger><DialogContent closeLabel={text.closeContact} className="pk-help-support-dialog" onCloseAutoFocus={event => { if (supportTrigger.current?.isConnected) { event.preventDefault(); supportTrigger.current.focus(); } }}>
         <DialogHeader><DialogTitle>{text.contact}</DialogTitle><DialogDescription>{text.contactDescription}</DialogDescription></DialogHeader>
         {contactOpen ? <SupportContact onSend={onContact} {...(supportLabels ? { labels: supportLabels } : {})} /> : null}
@@ -182,7 +182,7 @@ function HelpCenterSession({ contextKey, categories, facets, onSearch, onLoadArt
       </article> : null}
     </div>
     <nav aria-label={text.browse} className="pk-help-navigation"><h3>{text.browse}</h3>{categories.map(category => <details key={category.id} open={expandedTopics.includes(category.id)} onToggle={event => { const open = event.currentTarget.open; setExpandedTopics(current => open === current.includes(category.id) ? current : open ? [...current, category.id] : current.filter(id => id !== category.id)); }}>
-      <summary><span>{category.label}</span><span className="pk-help-topic-count" aria-hidden="true">{category.articles.length.toLocaleString(locale)}</span></summary><ul>{category.articles.map(item => <li key={item.id}><button type="button" aria-current={selected === item.id ? "page" : undefined} onClick={() => openArticle(item.id)}>{item.title}</button></li>)}</ul>
+      <summary><span>{category.label}</span><span className="pk-help-topic-count" aria-hidden="true">{category.articles.length.toLocaleString(locale)}</span><ChevronDownIcon size="sm" aria-hidden="true" /></summary><ul>{category.articles.map(item => <li key={item.id}><button type="button" aria-current={selected === item.id ? "page" : undefined} onClick={() => openArticle(item.id)}>{item.title}</button></li>)}</ul>
     </details>)}</nav></div>
   </section></LocaleDirectionProvider>;
 }

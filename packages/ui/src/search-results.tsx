@@ -67,7 +67,6 @@ export function SearchResults({ query, items, total, page, pageSize, facets = []
   const focus = useDeferredFocus();
   const pages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
   const groups = [...new Set(items.map(item => item.group))];
-  const activeFacets = facets.filter(facet => selectedFacets.includes(facet.id));
   useEffect(() => { if (!loading && pageFocus.current) { pageFocus.current = false; focus.restore(heading.current); } }, [loading, page, focus.restore]);
   function changePage(next: number) { if (heading.current) focus.capture(heading.current); pageFocus.current = true; onPageChange(next); }
   function clearQuery() { onQueryChange(""); searchInput.current?.focus(); }
@@ -78,14 +77,23 @@ export function SearchResults({ query, items, total, page, pageSize, facets = []
       {selectedFacets.length ? <Button variant="ghost" size="sm" onClick={() => onFacetChange([])}>{text.clearFilters}</Button> : null}
     </div></fieldset> : null}
     <div className="pk-search-result-overview"><div className="pk-search-result-heading"><h2 id={`${id}-title`} ref={heading} tabIndex={-1}>{text.results}</h2><span className="pk-search-result-count" role="status">{loading ? text.loading : error ? "" : text.count(total, locale)}</span></div>
-      {query.trim() || activeFacets.length ? <div className="pk-search-context">{query.trim() ? <p>{text.queryContext?.(query.trim())}</p> : null}{activeFacets.length ? <ul aria-label={text.filters}>{activeFacets.map(facet => <li key={facet.id}>{facet.label}</li>)}</ul> : null}</div> : null}
+      {query.trim() && text.queryContext ? <p className="pk-search-context">{text.queryContext(query.trim())}</p> : null}
     </div>
     <div className="pk-search-result-body" aria-busy={loading}>
-      {error ? <ActionMessage tone="error" actions={onRetry ? <Button variant="outline" onClick={onRetry}>{text.retry}</Button> : undefined}>{error}</ActionMessage> : loading ? <p>{text.loading}</p> : !items.length ? <EmptyState title={text.empty} size="sm" action={query ? <Button variant="outline" size="sm" onClick={clearQuery}>{text.clearSearch}</Button> : undefined} /> : groups.map(group => <section key={group} aria-label={group} className="pk-search-result-group">
-        <h3>{group}</h3><ul>{items.filter(item => item.group === group).map(item => <li key={item.id}>
-          <button type="button" className="pk-search-result-link" onClick={() => onSelect(item)}><FileTextIcon className="pk-search-result-icon" aria-hidden="true" /><span><HighlightedText text={item.title} query={query} /></span><ArrowRightIcon className="pk-search-result-arrow" size="sm" aria-hidden="true" /></button>
-          <p><HighlightedText text={item.excerpt} query={query} /></p>
-        </li>)}</ul>
+      {error ? <ActionMessage tone="error" actions={onRetry ? <Button variant="outline" onClick={onRetry}>{text.retry}</Button> : undefined}>{error}</ActionMessage> : loading ? null : !items.length ? <EmptyState title={text.empty} size="sm" action={query ? <Button variant="outline" size="sm" onClick={clearQuery}>{text.clearSearch}</Button> : undefined} /> : groups.map((group, groupIndex) => <section key={group} aria-label={group} className="pk-search-result-group">
+        <h3>{group}</h3><ul>{items.filter(item => item.group === group).map((item, index) => {
+          const excerptId = `${id}-excerpt-${groupIndex}-${index}`;
+          return <li key={item.id}>
+            <button type="button" className="pk-search-result-link" aria-label={item.title} aria-describedby={item.excerpt ? excerptId : undefined} onClick={() => onSelect(item)}>
+              <FileTextIcon className="pk-search-result-icon" aria-hidden="true" />
+              <span>
+                <HighlightedText text={item.title} query={query} />
+                {item.excerpt ? <span id={excerptId} className="pk-search-result-excerpt"><HighlightedText text={item.excerpt} query={query} /></span> : null}
+              </span>
+              <ArrowRightIcon className="pk-search-result-arrow" size="sm" aria-hidden="true" />
+            </button>
+          </li>;
+        })}</ul>
       </section>)}
     </div>
     {!error && total > pageSize ? <nav aria-label={text.pagination} className="pk-search-pagination"><Button variant="ghost" size="sm" startIcon={<ArrowLeftIcon />} disabled={loading || page <= 1} onClick={() => changePage(page - 1)}>{text.previous}</Button><span>{text.page(page, pages, locale)}</span><Button variant="ghost" size="sm" endIcon={<ArrowRightIcon />} disabled={loading || page >= pages} onClick={() => changePage(page + 1)}>{text.next}</Button></nav> : null}

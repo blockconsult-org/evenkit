@@ -4,6 +4,7 @@ import { Slider } from "@base-ui/react/slider";
 import { useId, useLayoutEffect, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { classes } from "./classes.js";
 import { TextField } from "./field.js";
+import { useInheritedDirection } from "./use-inherited-direction.js";
 import { useValueFieldReset } from "./multi-value-reset.js";
 import { assertNumberConstraints, numberIssueMessage, parseLocaleNumberDetailed, validateNumber, type NumberIssue } from "./number-field-utils.js";
 import { LocaleDirectionProvider, useComponentLabels, useLocale, useLocaleDirection } from "./localization.js";
@@ -179,6 +180,7 @@ function SliderFieldControl({ label, hint, error, values, names, resetValues, on
     return message.trim() ? message : fallback;
   };
   const root = useRef<HTMLDivElement>(null);
+  const controlDirection = useInheritedDirection(root, dir);
   const firstInput = useRef<HTMLInputElement>(null);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
   const [resetRevision, setResetRevision] = useState(0);
@@ -202,13 +204,13 @@ function SliderFieldControl({ label, hint, error, values, names, resetValues, on
     if (blocked()) return;
     if (next.some((number, index) => number !== values[index])) onChange(next);
   }
-  return <LocaleDirectionProvider dir={dir}>
+  return <LocaleDirectionProvider dir={controlDirection}>
     <div {...props} ref={root} id={controlId} dir={dir} className={classes("pk-slider-field", className)}
       role={props.role ?? "group"} aria-labelledby={props["aria-labelledby"] ?? (props["aria-label"] ? undefined : labelId)}
       data-disabled={disabled || undefined} data-readonly={readOnly || undefined} data-invalid={Boolean(error) || undefined}>
       <div className="pk-slider-heading"><span id={labelId} className="pk-label">{label}</span>
-        <span className="pk-slider-value" aria-hidden="true">{values.map(formatter).join(" – ")}</span></div>
-      {hint ? <div className="pk-field-hint" id={hintId}>{hint}</div> : null}
+        <bdi className="pk-slider-value" aria-hidden="true" dir="ltr">{values.map(formatter).join(" – ")}</bdi></div>
+      {hint ? <div className="pk-field-hint" id={hintId}>{typeof hint === "string" ? <bdi>{hint}</bdi> : hint}</div> : null}
       <Slider.Root className="pk-slider-root" value={indexes} min={0} max={scale.count} step={1} largeStep={suppliedLargeStep === undefined ? 10 : scale.steps(suppliedLargeStep)}
         minStepsBetweenValues={minStepsBetweenValues} thumbCollisionBehavior="none" thumbAlignment="edge"
         disabled={disabled} form={form} locale={locale} aria-labelledby={labelId}

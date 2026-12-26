@@ -71,11 +71,11 @@ export function FieldFrame({ label, hint, error, optional, fieldClassName, descr
     <div className={classes("pk-field", fieldClassName)} dir={suppliedDirection ?? dir}>
       <Label htmlFor={description.controlId} dir={suppliedDirection ?? dir} required={required ?? false} optional={optional ?? false}>{label}</Label>
       {children}
-      {description.hasHint ? <div className="pk-field-hint" id={description.hintId}>{hint}</div> : null}
+      {description.hasHint ? <div className="pk-field-hint" id={description.hintId}>{typeof hint === "string" ? <bdi>{hint}</bdi> : hint}</div> : null}
       {description.hasError ? (
         <div className="pk-field-error" id={description.errorId} role="alert">
           <CircleAlertIcon size="sm" />
-          <div>{error}</div>
+          <div>{typeof error === "string" ? <bdi>{error}</bdi> : error}</div>
         </div>
       ) : null}
     </div>

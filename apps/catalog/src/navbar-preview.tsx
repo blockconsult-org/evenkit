@@ -78,7 +78,7 @@ export function WebsiteNavbarExample() {
 
   return <section className="navbar-example-section navbar-website-section" data-narrow={narrow || undefined} aria-labelledby="navbar-website-title">
     <div className="navbar-example-caption">
-      <div><h3 id="navbar-website-title">Website header</h3><p>Brand, primary navigation and a clear next step.</p></div>
+      <div><h3 id="navbar-website-title">Website header</h3><p>Open Work to switch between the studio’s services.</p></div>
       <div className="navbar-example-tools">
         <SelectField label="Header state" fieldClassName="navbar-state-select" controlSize="sm" value={previewState} onValueChange={changePreviewState} options={[
           { value: "default", label: "Default" },
@@ -114,10 +114,8 @@ export function WebsiteNavbarExample() {
         <p className="navbar-studio-eyebrow">{current.label}</p>
         <Heading as="h4" size="2">{current.title}</Heading>
         <p className="navbar-studio-description">{current.description}</p>
-        <div className="navbar-studio-services"><div><span>01</span><strong>Websites</strong><p>Identity, content and a home on the web.</p></div><div><span>02</span><strong>Applications</strong><p>Useful tools for everyday work.</p></div></div>
       </section>
     </div>
-    <p className="navbar-example-note">Choose a destination, open Contact, or try the account control. These examples keep changes in this page.</p>
     <Dialog open={signInOpen} onOpenChange={setSignInOpen}>
       <DialogContent size="sm" onCloseAutoFocus={restoreFocus}>
         <DialogHeader><DialogTitle>Sign in to Northstar</DialogTitle><DialogDescription>Use a demo account to see the signed-in header. No account is created.</DialogDescription></DialogHeader>

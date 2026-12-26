@@ -5,6 +5,31 @@ async function choose(page: Page, name: string, option: string) {
   await page.getByRole("option", { name: option, exact: true }).click();
 }
 
+test.describe("touch calendar", () => {
+  test.use({ hasTouch: true });
+
+  test("period buttons stay reachable beside the date and view on narrow screens", async ({ page }) => {
+    await page.goto("/#scheduler");
+    const navigation = page.getByRole("group", { name: "Calendar navigation" });
+    const date = page.getByLabel("Calendar date", { exact: true });
+    const first = await date.inputValue();
+    for (const width of [320, 360]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(navigation).toBeVisible();
+      expect(await navigation.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+      await navigation.getByRole("button", { name: "Next period" }).tap();
+      await expect(date).not.toHaveValue(first);
+      await navigation.getByRole("button", { name: "Previous period" }).tap();
+      await expect(date).toHaveValue(first);
+      const zone = page.locator(".pk-scheduler-zone-control .pk-select-value");
+      expect(await zone.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+    }
+    await choose(page, "Calendar view", "Month");
+    // The grid includes a December occurrence that is outside November's total.
+    await expect(page.locator(".pk-scheduler-heading")).toContainText("4 events");
+  });
+});
+
 test("bookings retain failed edits, reject conflicts, persist, and cancel an occurrence", async ({ page, browserName }) => {
   await page.goto("/#scheduler");
   await page.getByRole("button", { name: "Fail next schedule save" }).click();

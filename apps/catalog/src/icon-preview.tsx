@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { foundation } from "@evenkit/tokens";
-import { ActionMessage, Badge, BellIcon, Button, CopyAction, EmptyState, FilterXIcon, IconButton, IconProvider, Label, PlusIcon, SearchField, SearchIcon, Select, Tooltip, TooltipContent, TooltipTrigger, type IconAnimation, type IconSize } from "@evenkit/ui";
-import { iconCategories, icons, type IconCategory } from "./icon-data";
+import { ActionMessage, BellIcon, Button, ChevronDownIcon, CopyAction, EmptyState, FilterXIcon, IconButton, IconProvider, Label, PlusIcon, SearchField, SearchIcon, Select, Tooltip, TooltipContent, TooltipTrigger, type IconAnimation, type IconSize } from "@evenkit/ui";
+import { iconCategories, icons, type IconCategory, type IconEntry } from "./icon-data";
 import "./icon-preview.css";
 
 const sizes: readonly { value: IconSize; label: string }[] = [
@@ -14,6 +14,38 @@ const animations: readonly { value: IconAnimation; label: string }[] = [
   { value: "hover", label: "Hover animation" },
   { value: "static", label: "Static" },
 ];
+
+function IconResult({ icon: { name, label, Icon }, size, animation }: { icon: IconEntry; size: IconSize; animation: IconAnimation }) {
+  const disclosure = useRef<HTMLDetailsElement>(null);
+  const statement = `import { ${name} } from "@evenkit/ui";`;
+  async function copyImport(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (error) {
+      // Manual selection must still be possible when the clipboard is blocked.
+      if (disclosure.current) disclosure.current.open = true;
+      throw error;
+    }
+  }
+  return (
+    <li className="icon-card" data-icon={name}>
+      <details ref={disclosure}>
+        <summary>
+          <span className="icon-card-sample"><Icon size={size} /></span>
+          <span className="icon-card-name">{label}<code dir="ltr">{name}</code></span>
+          <ChevronDownIcon size="sm" animation="static" />
+        </summary>
+        <div className="icon-import-code">
+          <code>{statement}</code>
+          <code>{`<${name} size="${size}" animation="${animation}" />`}</code>
+        </div>
+      </details>
+      <CopyAction size="sm" variant="ghost" shape="icon" aria-label={`Copy import for ${name}`}
+        text={statement} writeText={copyImport} copiedMessage={`Copied the ${name} import.`}
+        errorMessage="Copy is unavailable. Select the import above to copy it." />
+    </li>
+  );
+}
 
 export function IconPreview() {
   const id = useId();
@@ -40,24 +72,9 @@ export function IconPreview() {
     <IconProvider animation={animation}>
       <div className="icon-workbench">
         <section aria-label="Icon reference" className="icon-reference">
-          <div className="icon-intro">
-            <div><h3>Find an icon</h3><p>Hover an icon to see it move. Compare sizes and static versions, then copy a named import.</p></div>
-            <Badge tone="accent">{icons.length} icons</Badge>
-          </div>
-          <section className="icon-motion-comparison" aria-label="Icon animation comparison">
-            <div className="icon-motion-example" data-icon-trigger>
-              <span className="icon-card-sample"><BellIcon size="lg" animation="hover" /></span>
-              <div><h4>Hover animation</h4><code>{'<BellIcon animation="hover" />'}</code></div>
-            </div>
-            <div className="icon-motion-example" data-icon-trigger>
-              <span className="icon-card-sample"><BellIcon size="lg" animation="static" /></span>
-              <div><h4>Static</h4><code>{'<BellIcon animation="static" />'}</code></div>
-            </div>
-            <p>Hover animations play once and reset when you leave. Reduced-motion preferences keep both versions still.</p>
-          </section>
           <div className="icon-filters">
             <div className="icon-search-field">
-              <SearchField ref={searchRef} id={`${id}-search`} label="Search icons" clearLabel="Clear icon search" placeholder="Try delete, directory, or arrow" value={query} onValueChange={setQuery} aria-describedby={`${id}-results`} />
+              <SearchField ref={searchRef} id={`${id}-search`} label="Search icons" clearLabel="Clear icon search" placeholder="Name or action" value={query} onValueChange={setQuery} aria-describedby={`${id}-results`} />
             </div>
             <div className="icon-category-field">
               <Label htmlFor={`${id}-category`}>Icon category</Label>
@@ -81,6 +98,7 @@ export function IconPreview() {
               }} />
             </div>
           </div>
+          <p className="icon-guidance">Open a name to inspect its JSX, or copy the import directly.</p>
           <div className="icon-results-header">
             <p id={`${id}-results`} role="status">{visible.length} of {icons.length} icons</p>
             <span><code>--pk-icon-size-{size}</code> · {foundation.icon.size[size]}</span>
@@ -88,24 +106,21 @@ export function IconPreview() {
           </div>
           {visible.length > 0 ? (
             <ul className="icon-gallery" role="list" aria-label="Available icons">
-              {visible.map(({ name, label, category: iconCategory, Icon }) => (
-                <li className="icon-card" key={name} data-icon={name} data-icon-trigger>
-                  <div className="icon-card-heading">
-                    <span className="icon-card-sample"><Icon size={size} /></span>
-                    <div><h4>{label}</h4><span>{iconCategories.find((item) => item.value === iconCategory)?.label}</span></div>
-                  </div>
-                  <code className="icon-export-name">{name}</code>
-                  <div className="icon-import">
-                    <div className="icon-import-code">
-                      <code>{`import { ${name} } from "@evenkit/ui";`}</code>
-                      <code>{`<${name} size="${size}" animation="${animation}" />`}</code>
-                    </div>
-                    <CopyAction size="xs" variant="ghost" shape="icon" aria-label={`Copy import for ${name}`} text={`import { ${name} } from "@evenkit/ui";`} copiedMessage={`Copied the ${name} import.`} errorMessage={`Copy is unavailable. Select the ${name} import above to copy it.`} />
-                  </div>
-                </li>
-              ))}
+              {visible.map(icon => <IconResult key={icon.name} icon={icon} size={size} animation={animation} />)}
             </ul>
           ) : <EmptyState title="No icons match your search" description="Try a name or an action, or reset the filters to search every category." action={<Button variant="outline" onClick={resetFilters}>Reset icon filters</Button>} />}
+        </section>
+
+        <section className="icon-motion-comparison" aria-label="Icon animation comparison">
+          <div className="icon-motion-example" data-icon-trigger>
+            <span className="icon-card-sample"><BellIcon size="lg" animation="hover" /></span>
+            <div><h4>Hover animation</h4><code>{'<BellIcon animation="hover" />'}</code></div>
+          </div>
+          <div className="icon-motion-example" data-icon-trigger>
+            <span className="icon-card-sample"><BellIcon size="lg" animation="static" /></span>
+            <div><h4>Static</h4><code>{'<BellIcon animation="static" />'}</code></div>
+          </div>
+          <p>Hover animations play once and reset when you leave. Reduced-motion preferences keep both versions still.</p>
         </section>
 
         <section className="icon-patterns" aria-label="Accessible icon patterns">

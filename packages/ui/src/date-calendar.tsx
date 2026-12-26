@@ -118,6 +118,6 @@ export function Calendar({ value, onValueChange, range, defaultMonth, today = to
         </td>;
       })}</tr>)}</tbody>
     </table>
-    <div className="pk-calendar-footer"><Button size="sm" variant="ghost" disabled={disabled || unavailable(today)} onClick={() => moveFocus(today)}>{labels.today}</Button><p id={helpId}>{labels.keyboardHelp}</p></div>
+    <div className="pk-calendar-footer"><Button size="sm" variant="ghost" disabled={disabled || unavailable(today)} onClick={() => moveFocus(today)}>{labels.today}</Button><p id={helpId}><bdi>{labels.keyboardHelp}</bdi></p></div>
   </div></LocaleDirectionProvider>;
 }

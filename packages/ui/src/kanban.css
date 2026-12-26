@@ -11,7 +11,7 @@
 .pk-kanban-help { display: flex; align-items: center; gap: var(--pk-space-2); }
 .pk-kanban-help > svg { flex: none; }
 .pk-kanban-help kbd { padding: var(--pk-space-0-5) var(--pk-space-1); border: var(--pk-border-width-hairline) solid var(--pk-color-border); border-radius: var(--pk-radius-sm); font: inherit; background: var(--pk-color-surface); }
-.pk-kanban-status { flex: 0 0 auto; color: var(--pk-color-success); }
+.pk-kanban-status { min-width: 0; overflow-wrap: anywhere; color: var(--pk-color-success); }
 .pk-kanban-status[data-pending] { color: var(--pk-color-fg-muted); }
 .pk-kanban-status:empty { display: none; }
 .pk-kanban-filter-summary { display: flex; align-items: center; justify-content: space-between; gap: var(--pk-space-3); padding: var(--pk-space-2) var(--pk-space-3); border-radius: var(--pk-radius-md); background: var(--pk-color-accent-soft); }
@@ -19,14 +19,15 @@
 .pk-kanban-filter-summary > .pk-button { flex: none; }
 .pk-kanban-error { display: flex; align-items: flex-start; gap: var(--pk-space-3); padding: var(--pk-space-3) var(--pk-space-4); border: var(--pk-border-width-hairline) solid var(--pk-color-danger); border-radius: var(--pk-radius-md); background: var(--pk-color-danger-bg); color: var(--pk-color-danger); }
 .pk-kanban-error > svg { flex: none; }
-.pk-kanban-error p { margin: 0; font-size: var(--pk-font-size-sm); }
+.pk-kanban-error p { margin: 0; font-size: var(--pk-font-size-sm); overflow-wrap: anywhere; }
 .pk-kanban-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--pk-space-16) * 4)), 1fr)); align-items: stretch; gap: var(--pk-space-4); }
 .pk-kanban-column { background: var(--pk-color-bg-muted); border: var(--pk-border-width-hairline) solid var(--pk-color-border); border-radius: var(--pk-radius-lg); padding: var(--pk-space-3); min-width: 0; min-height: calc(var(--pk-space-16) * 2); }
 .pk-kanban-column[data-drop-active] { outline: var(--pk-border-width-thick) solid var(--pk-color-ring); outline-offset: var(--pk-space-0-5); }
 .pk-kanban-column[data-drop-active] > header h3 { color: var(--pk-color-accent); }
 .pk-kanban-column[data-drop-active] .pk-kanban-empty { border-color: var(--pk-color-ring); background: var(--pk-color-accent-soft); }
 .pk-kanban-column > header { min-height: var(--pk-control-height-sm); margin-block-end: var(--pk-space-3); }
-.pk-kanban-column h3 { display: flex; gap: var(--pk-space-2); align-items: center; font-size: var(--pk-font-size-sm); font-weight: var(--pk-font-weight-semibold); }
+.pk-kanban-column h3 { display: flex; min-width: 0; gap: var(--pk-space-2); align-items: center; font-size: var(--pk-font-size-sm); font-weight: var(--pk-font-weight-semibold); }
+.pk-kanban-column h3 .pk-badge { flex: none; }
 .pk-kanban-column-marker { color: var(--pk-color-fg-muted); font-size: var(--pk-font-size-xs); font-weight: var(--pk-font-weight-medium); font-variant-numeric: tabular-nums; }
 .pk-kanban-column-actions, .pk-kanban-tags, .pk-kanban-order-actions { display: flex; align-items: center; gap: var(--pk-space-1); }
 .pk-kanban-column-actions { flex: none; }
@@ -49,7 +50,7 @@
 .pk-kanban-handle:active { cursor: grabbing; }
 .pk-kanban-handle[aria-disabled="true"] { cursor: wait; }
 .pk-kanban-handle:focus-visible { outline: var(--pk-border-width-thick) solid var(--pk-color-ring); outline-offset: var(--pk-space-0-5); }
-.pk-kanban-move-controls { display: flex; align-items: center; gap: var(--pk-space-2); padding-block-start: var(--pk-space-2); border-block-start: var(--pk-border-width-hairline) solid var(--pk-color-border); }
+.pk-kanban-move-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pk-space-2); padding-block-start: var(--pk-space-2); border-block-start: var(--pk-border-width-hairline) solid var(--pk-color-border); }
 .pk-kanban-card-actions { min-width: 0; }
 .pk-kanban-card-actions > summary { display: flex; width: fit-content; align-items: center; justify-content: flex-end; gap: var(--pk-space-1); margin-inline-start: auto; min-height: var(--pk-control-height-sm); padding-inline: var(--pk-space-2); border-radius: var(--pk-radius-sm); color: var(--pk-color-fg-muted); font-size: var(--pk-font-size-xs); font-weight: var(--pk-font-weight-medium); list-style: none; cursor: pointer; }
 .pk-kanban-card-actions > summary::-webkit-details-marker { display: none; }
@@ -57,8 +58,8 @@
 .pk-kanban-card-actions > summary:focus-visible { outline: var(--pk-border-width-thick) solid var(--pk-color-ring); outline-offset: var(--pk-space-0-5); }
 .pk-kanban-card-actions[open] > summary { margin-block-end: var(--pk-space-2); }
 .pk-kanban-card-actions[open] > summary svg { transform: rotate(180deg); }
-.pk-kanban-destination { flex: 1 1 auto; min-width: 0; }
-.pk-kanban-destination .pk-select { font-size: var(--pk-font-size-xs); padding: var(--pk-space-1) var(--pk-space-2); min-height: var(--pk-control-height-sm); border-color: var(--pk-color-border); }
+.pk-kanban-destination { flex: 1 1 var(--pk-layout-menu-min); min-width: 0; }
+.pk-kanban-destination .pk-select { font-size: var(--pk-font-size-sm); padding-block: var(--pk-space-1); padding-inline-start: var(--pk-space-2); min-height: var(--pk-control-height-sm); }
 .pk-kanban-empty { display: grid; justify-items: center; align-content: center; text-align: center; gap: var(--pk-space-2); min-height: calc(var(--pk-space-16) * 2); padding: var(--pk-space-5) var(--pk-space-3); border: var(--pk-border-width-hairline) dashed var(--pk-color-border-strong); border-radius: var(--pk-radius-md); color: var(--pk-color-fg-muted); }
 .pk-kanban-empty p { margin: 0; color: var(--pk-color-fg); font-size: var(--pk-font-size-sm); font-weight: var(--pk-font-weight-medium); }
 .pk-kanban-empty small { max-width: calc(var(--pk-space-16) * 4); font-size: var(--pk-font-size-xs); line-height: var(--pk-font-line-height-normal); }
@@ -84,9 +85,9 @@
   .pk-kanban-filter-summary { align-items: flex-start; }
   .pk-kanban[data-layout="list"] .pk-kanban-card { padding-inline: var(--pk-space-2); gap: var(--pk-space-1) var(--pk-space-2); }
 }
-@media (pointer: coarse) {
+@media (max-width: 640px), (pointer: coarse) {
   .pk-kanban-handle, .pk-kanban-order-actions .pk-button, .pk-kanban-column-actions .pk-button { min-width: var(--pk-layout-touch); min-height: var(--pk-layout-touch); }
-  .pk-kanban-destination .pk-select { min-height: var(--pk-layout-touch); }
+  .pk-kanban-destination .pk-select { min-height: var(--pk-layout-touch); font-size: var(--pk-font-size-base); }
   .pk-kanban-card-actions > summary { min-height: var(--pk-layout-touch); min-width: var(--pk-layout-touch); }
   .pk-kanban[data-layout="list"] .pk-kanban-card-content { padding-inline-start: calc(var(--pk-layout-touch) + var(--pk-space-8)); }
 }

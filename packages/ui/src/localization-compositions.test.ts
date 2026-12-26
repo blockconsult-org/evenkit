@@ -68,7 +68,7 @@ describe("localized workspace and team compositions", () => {
     }
   });
 
-  it("formats grant counts and translates editor chrome while retaining host permissions", () => {
+  it("counts listed grants only and translates editor chrome while retaining unknown host permissions", () => {
     const html = renderToStaticMarkup(createElement(LocaleProvider, { locale: "ar-EG", messages: { roleCapabilityEditor: {
       capabilities: "القدرات", selected: count => `المحدد ${count}`, groupCount: (selected, total) => `${selected} من ${total}`,
       search: "البحث", review: "مراجعة", clean: "محفوظ", unknownHeading: "منح إضافية",
@@ -76,7 +76,7 @@ describe("localized workspace and team compositions", () => {
       contextKey: "host", role: { id: "role", revision: "1", label: "Host role", capabilityIds: ["known", "legacy"] },
       capabilities: [{ id: "known", label: "Host capability", description: "Host description" }], onSave: saved,
     })));
-    for (const text of ["المحدد ٢", "١ من ١", "القدرات", "البحث", "مراجعة", "محفوظ", "منح إضافية", "Host role", "Host capability", "Host description", "legacy"]) expect(html).toContain(text);
+    for (const text of ["المحدد ١", "١ من ١", "القدرات", "البحث", "مراجعة", "محفوظ", "منح إضافية", "Host role", "Host capability", "Host description", "legacy"]) expect(html).toContain(text);
   });
 
   it("localizes invitation table labels, action names and counts without translating role data", () => {
@@ -140,7 +140,7 @@ describe("localized activity, notifications and persistent feedback", () => {
     })));
     for (const text of ["Verwaltung", "Nur lesen", "Person", "Typ", "Ergebnis", "Kein Zugriff", "Host policy", "Explicit audit"]) expect(html).toContain(text);
     expect(html).toContain('aria-label="Ereignisse filtern"');
-    expect(html).toContain('aria-label="Zugriff prüfen"');
+    expect(html).toContain(">Zugriff prüfen</span>");
     expect(html).toContain('aria-label="Exportieren"');
     expect(html).not.toContain("Protokoll");
     expect(html).not.toContain('dir="rtl"');

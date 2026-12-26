@@ -5,7 +5,9 @@
 .pk-data-table-expansion [aria-expanded="false"] .pk-icon { transform: scaleX(var(--_pk-table-direction, 1)); }
 .pk-data-table [data-table-record]:focus-visible { outline: var(--pk-border-width-thick) solid var(--pk-color-ring); outline-offset: calc(var(--pk-border-width-thick) * -1); }
 .pk-data-table .pk-table-detail-row > td { height: auto; padding: 0; }
-.pk-table-details { display: grid; gap: var(--pk-space-3); padding: var(--pk-space-5); background: var(--pk-color-bg-muted); }
+.pk-table-detail-row { background: var(--pk-color-bg-muted); }
+/* Keep the expanded content in the scrollport, even when the last column is in view. */
+.pk-table-details { position: sticky; inset-inline-start: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pk-space-3); inline-size: 100cqi; max-inline-size: 100%; padding: var(--pk-space-4); overflow-wrap: anywhere; }
 .pk-table-details p { margin: 0; }
 .pk-table-row-details { display: grid; gap: var(--pk-space-3); }
 .pk-table-row-details:focus-visible { outline: var(--pk-border-width-thick) solid var(--pk-color-ring); outline-offset: var(--pk-space-1); }
@@ -13,13 +15,19 @@
 .pk-table-detail-status { display: flex; align-items: center; gap: var(--pk-space-2); color: var(--pk-color-fg-muted); }
 .pk-table-detail-error { display: grid; justify-items: start; gap: var(--pk-space-3); }
 .pk-data-table .pk-table-spacer, .pk-data-table .pk-table-spacer tr, .pk-data-table .pk-table-spacer td { padding: 0; border: 0; line-height: 0; }
-.pk-data-table-scroll[data-virtualized] { max-block-size: calc(var(--pk-table-row-height-default) * 10); overflow: auto; }
+.pk-data-table-scroll[data-virtualized] { max-block-size: calc(var(--pk-table-row-height-default) * 10); overflow: auto; scroll-padding-block-start: max(var(--pk-table-row-height-default), var(--pk-layout-touch)); }
+.pk-data-table-scroll[data-virtualized] thead { position: sticky; inset-block-start: 0; z-index: 1; box-shadow: 0 var(--pk-border-width-hairline) var(--pk-color-border); }
 .pk-table-window-controls { display: grid; gap: var(--pk-space-2); margin-block-end: var(--pk-space-3); }
 .pk-table-window-controls > p { margin: 0; color: var(--pk-color-fg-muted); font-size: var(--pk-font-size-xs); }
 .pk-table-window-actions { display: flex; align-items: end; flex-wrap: wrap; gap: var(--pk-space-2); }
 .pk-table-window-actions .pk-field { max-inline-size: var(--pk-layout-sidebar); }
-.pk-editable-table-cell { min-inline-size: var(--pk-layout-menu-min); padding-block: var(--pk-space-2); }
+.pk-editable-table-cell { min-inline-size: var(--pk-layout-menu-min); }
+.pk-editable-table-cell[data-editing] { padding-block: var(--pk-space-2); }
 .pk-editable-table-cell > .pk-inline-edit-label { font-size: var(--pk-font-size-xs); color: var(--pk-color-fg-muted); }
+/* The column header and row already identify the resting value. Keep the full label on the editor and its group. */
+.pk-data-table td .pk-editable-table-cell > .pk-inline-edit-label { display: none; }
+.pk-editable-table-cell .pk-inline-edit-display { column-gap: var(--pk-space-2); }
+.pk-editable-table-cell .pk-inline-edit-value { flex-basis: min(100%, 10ch); }
 .pk-editable-table-cell .pk-inline-edit-status:empty { display: none; }
 .pk-editable-table-cell .pk-inline-edit-actions { align-items: start; }
 .pk-saved-table-views { min-inline-size: 0; display: grid; gap: var(--pk-space-3); color: var(--pk-color-fg); font: inherit; }
@@ -30,5 +38,5 @@
 .pk-saved-table-views-actions { display: flex; flex-wrap: wrap; gap: var(--pk-space-2); }
 .pk-saved-table-views-error { display: grid; gap: var(--pk-space-2); }
 .pk-saved-table-views-error > p { margin: 0; color: var(--pk-color-danger); }
-.pk-saved-table-views-status { margin: 0; color: var(--pk-color-fg-muted); font-size: var(--pk-font-size-sm); }
+.pk-saved-table-views-status { margin: 0; color: var(--pk-color-fg-muted); font-size: var(--pk-font-size-sm); overflow-wrap: anywhere; }
 .pk-saved-table-views-status:empty { display: none; }

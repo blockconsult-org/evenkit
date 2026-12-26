@@ -7,8 +7,11 @@
 .pk-persistent-banner > .pk-action-message > .pk-action-message-content > .pk-action-message-body { max-width: var(--pk-layout-prose); }
 .pk-persistent-banner > .pk-action-message > .pk-action-message-content > .pk-action-message-actions { align-items: flex-start; margin-block-start: var(--pk-space-2); }
 .pk-banner-action { display: grid; justify-items: start; gap: var(--pk-space-1); min-width: 0; max-width: 100%; }
+.pk-persistent-banner .pk-button[aria-busy="true"] { cursor: wait; }
+.pk-banner-action .pk-button[aria-busy="true"] .pk-button-text > span:not(.pk-spinner) { opacity: 0; }
+.pk-banner-action .pk-button-text > .pk-spinner { position: absolute; inset: 0; margin: auto; }
 .pk-banner-note { color: var(--pk-color-fg-muted); font-size: var(--pk-font-size-xs); overflow-wrap: anywhere; }
-.pk-persistent-banner .pk-button[aria-disabled="true"] { cursor: not-allowed; opacity: var(--pk-opacity-disabled); }
+.pk-persistent-banner .pk-button[aria-disabled="true"]:not([aria-busy="true"]) { cursor: not-allowed; opacity: var(--pk-opacity-disabled); }
 /* foundation.breakpoint.md and sm, applied to the available banner width. */
 @container pk-persistent (min-width: 768px) {
   .pk-persistent-banner > .pk-action-message { align-items: center; }
@@ -22,6 +25,8 @@
   .pk-persistent-banner > .pk-action-message > .pk-action-message-icon { grid-column: 1; grid-row: 1; }
   .pk-persistent-banner > .pk-action-message > .pk-action-message-content > .pk-action-message-heading { grid-column: 2; align-self: center; }
   .pk-persistent-banner > .pk-action-message > .pk-action-message-content > .pk-action-message-body, .pk-persistent-banner > .pk-action-message > .pk-action-message-content > .pk-action-message-actions { grid-column: 1 / -1; }
+  .pk-persistent-banner .pk-action-message-actions:has(> .pk-banner-action:only-of-type + .pk-button[data-shape="icon"]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+  .pk-persistent-banner .pk-banner-action > .pk-button { text-align: start; }
   .pk-persistent-banner > .pk-action-message:not(:has(> .pk-action-message-icon)) > .pk-action-message-content > .pk-action-message-heading { grid-column: 1 / -1; }
 }
 .pk-presence-indicator, .pk-unread-indicator { display: inline-flex; align-items: center; gap: var(--pk-space-2); min-width: 0; max-width: 100%; color: var(--pk-color-fg); font-family: var(--pk-font-family-sans); font-size: var(--pk-font-size-sm); line-height: var(--pk-font-line-height-normal); overflow-wrap: anywhere; }

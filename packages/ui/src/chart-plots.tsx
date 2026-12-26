@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
 import type { ChartFrameRenderProps } from "./chart-frame.js";
 import { categoryPosition, chartAxis, chartColor, chartDomain, chartPaths, chartScale, chartSegments, chartValue, defaultChartAxisFormat, plotHeight, plotInset, plotWidth, seriesDashes, seriesPatterns } from "./chart-model.js";
 import type { ChartDatum, ChartSeries } from "./chart-types.js";
@@ -33,13 +33,16 @@ function Axis({ domain, ticks, formatValue: suppliedFormatValue, horizontal = fa
     ? { gridColumn: index === 0 ? "1" : index === ticks.length - 1 ? String(tracks) : `${index * 2} / span 2` }
     : { top: `${chartScale(value, domain) / plotHeight * 100}%` }}>{formatValue(value)}</span>)}</div>;
 }
+function AxisLabel({ row }: { row: ChartDatum }) {
+  return row.shortLabel ? <><bdi className="pk-chart-full-label">{row.label}</bdi><bdi className="pk-chart-short-label" title={row.label}>{row.shortLabel}</bdi></> : row.label;
+}
 function Categories({ data, activeIndex, grouped = false }: { data: readonly ChartDatum[]; activeIndex: number | null; grouped?: boolean }) {
   const tracks = grouped ? data.length : Math.max(1, (data.length - 1) * 2);
   return <div className="pk-chart-categories" data-grouped={grouped || undefined} data-single={data.length === 1 || undefined} style={{ "--pk-chart-count": tracks } as CSSProperties} aria-hidden="true">
-    {data.map((row, index) => <span key={row.id} dir="auto" style={grouped ? undefined : { gridColumn: index === 0 ? "1" : index === data.length - 1 ? String(tracks) : `${index * 2} / span 2` }} data-active={activeIndex === index || undefined}>{row.label}</span>)}
+    {data.map((row, index) => <span key={row.id} dir="auto" style={grouped ? undefined : { gridColumn: index === 0 ? "1" : index === data.length - 1 ? String(tracks) : `${index * 2} / span 2` }} data-active={activeIndex === index || undefined}><AxisLabel row={row} /></span>)}
   </div>;
 }
-function Points({ data, series, domain, activeIndex }: { data: readonly ChartDatum[]; series: readonly ChartSeries[]; domain: readonly [number, number]; activeIndex: number | null }) {
+export function Points({ data, series, domain, activeIndex }: { data: readonly ChartDatum[]; series: readonly ChartSeries[]; domain: readonly [number, number]; activeIndex: number | null }) {
   return <div className="pk-chart-marker-layer" aria-hidden="true">{series.map((item, index) => data.map((row, rowIndex) => {
     const value = chartValue(row.values[item.id]);
     return value === null ? null : <span key={`${item.id}-${row.id}`} className="pk-chart-point" data-series={item.id} data-category={row.id} data-active={activeIndex === rowIndex || undefined} data-shape={index % 3 === 1 ? "square" : index % 3 === 2 ? "diamond" : "circle"} style={{ left: `${categoryPosition(rowIndex, data.length) / plotWidth * 100}%`, top: `${chartScale(value, domain) / plotHeight * 100}%`, color: chartColor(item, index) }} />;
@@ -91,7 +94,7 @@ export function BarPlot({ data, series, activeIndex, onActiveIndexChange, patter
   const gap = stacked ? 0 : Math.min(size * 0.16, 3);
   return <div className="pk-chart-plot" data-kind="bar" data-orientation={horizontal ? "horizontal" : "vertical"} data-stacked={stacked || undefined}>
     <div className={horizontal ? "pk-chart-horizontal-layout" : "pk-chart-vertical-layout"} style={{ "--pk-chart-count": data.length } as CSSProperties}>
-      {horizontal ? <div className="pk-chart-row-labels" aria-hidden="true">{data.map((row, index) => <span key={row.id} dir="auto" data-active={activeIndex === index || undefined}>{row.label}</span>)}</div> : <Axis domain={domain} ticks={ticks} formatValue={formatValue} />}
+      {horizontal ? <div className="pk-chart-row-labels" aria-hidden="true">{data.map((row, index) => <span key={row.id} dir="auto" data-active={activeIndex === index || undefined}><AxisLabel row={row} /></span>)}</div> : <Axis domain={domain} ticks={ticks} formatValue={formatValue} />}
       <div className="pk-chart-svg-wrap"><svg viewBox={`0 0 ${plotWidth} ${plotHeight}`} preserveAspectRatio="none" className="pk-chart-svg" aria-hidden="true">
         <Patterns series={series} patternId={patternId} /><Grid domain={domain} ticks={ticks} horizontal={horizontal} />
         {activeIndex === null ? null : <rect className="pk-chart-selection" x={horizontal ? 0 : plotInset + activeIndex * band} y={horizontal ? plotInset + activeIndex * band : 0} width={horizontal ? plotWidth : band} height={horizontal ? band : plotHeight} />}
@@ -103,10 +106,19 @@ export function BarPlot({ data, series, activeIndex, onActiveIndexChange, patter
           const start = chartScale(segment.start, domain, horizontal);
           const end = chartScale(segment.end, domain, horizontal);
           const category = plotInset + rowIndex * band + (band - groupSize) / 2 + (stacked ? 0 : seriesIndex * size) + gap / 2;
-          return <rect key={`${datum.id}-${item.id}`} className="pk-chart-bar" data-series={item.id} data-category={datum.id} data-active={activeIndex === rowIndex || undefined} data-zero={segment.value === 0 || undefined}
-            x={horizontal ? Math.min(start, end) : category} y={horizontal ? category : Math.min(start, end)}
-            width={horizontal ? Math.abs(end - start) : size - gap} height={horizontal ? size - gap : Math.abs(end - start)}
-            fill={`url(#${patternId}-${seriesIndex})`} style={{ color: chartColor(item, seriesIndex) }} />;
+          // A zero-length rectangle paints nothing. A stroke on its baseline
+          // distinguishes a measured zero from a gap without adding magnitude.
+          const zeroMark = segment.value === 0 && (!stacked ||
+            (row.every(s => s.value === 0 || s.value === null) && row.findIndex(s => s.value === 0) === seriesIndex));
+          return <Fragment key={`${datum.id}-${item.id}`}>
+            <rect className="pk-chart-bar" data-series={item.id} data-category={datum.id} data-active={activeIndex === rowIndex || undefined} data-zero={segment.value === 0 || undefined}
+              x={horizontal ? Math.min(start, end) : category} y={horizontal ? category : Math.min(start, end)}
+              width={horizontal ? Math.abs(end - start) : size - gap} height={horizontal ? size - gap : Math.abs(end - start)}
+              fill={`url(#${patternId}-${seriesIndex})`} style={{ color: chartColor(item, seriesIndex) }} />
+            {zeroMark ? <line className="pk-chart-zero-marker" style={{ color: stacked ? "var(--pk-color-fg)" : chartColor(item, seriesIndex) }}
+              x1={horizontal ? start : category} x2={horizontal ? start : category + size - gap}
+              y1={horizontal ? category : start} y2={horizontal ? category + size - gap : start} /> : null}
+          </Fragment>;
         }))}
         {data.map((row, index) => <rect key={row.id} className="pk-chart-hit" data-category={row.id} data-active={activeIndex === index || undefined}
           x={horizontal ? 0 : plotInset + index * band} y={horizontal ? plotInset + index * band : 0}

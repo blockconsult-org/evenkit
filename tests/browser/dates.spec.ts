@@ -90,7 +90,7 @@ test("12-hour entry submits canonical local time and rejects off-step drafts", a
   await expect(form.getByRole("status")).toContainText("Saved time: 12:00");
   await input.fill("9:10 AM");
   await input.blur();
-  await expect(form.getByRole("alert")).toContainText("15-minute intervals");
+  await expect(form.getByRole("alert")).toContainText("15-minute intervals from 9:00 AM");
   await expect(form.locator('input[name="appointment"]')).toHaveValue("");
   await input.fill("9:15 AM");
   await form.getByRole("button", { name: "Save appointment" }).click();

@@ -31,7 +31,7 @@ function TokenSample({ name, value }: { name: string; value: string }) {
   const variable = `var(${name})`;
   let kind = "value";
   let style: CSSProperties = {};
-  let content = "·";
+  let content = "";
 
   if (name.startsWith("--pk-color-") || name.startsWith("--pk-chart-series-") || name.startsWith("--pk-palette-")) {
     kind = "color";
@@ -97,13 +97,9 @@ export function TokenPreview({ theme, mode, shape }: { theme: ThemeName; mode: C
   return (
     <div className="token-workbench">
       <section className="token-reference" aria-label="Token reference">
-        <div className="token-intro">
-          <div><h3>Find a token</h3><p>Inspect the current value, then copy its CSS variable into your styles.</p></div>
-          <Badge tone="accent">{variables.length} tokens</Badge>
-        </div>
         <div className="token-filters">
           <div className="token-search">
-            <SearchField ref={searchRef} id={`${id}-search`} label="Search tokens" clearLabel="Clear token search" placeholder="Name or value, e.g. accent or 16px" value={query} onValueChange={setQuery} aria-describedby={`${id}-results`} />
+            <SearchField ref={searchRef} id={`${id}-search`} label="Search tokens" clearLabel="Clear token search" placeholder="Name or value" value={query} onValueChange={setQuery} aria-describedby={`${id}-results`} />
           </div>
           <div className="token-category">
             <Label htmlFor={`${id}-category`}>Token category</Label>
@@ -122,15 +118,14 @@ export function TokenPreview({ theme, mode, shape }: { theme: ThemeName; mode: C
           <ul className="token-grid" role="list" aria-label="Resolved tokens">
             {visible.map(([name, value]) => (
               <li className="token-card" key={name} data-token={name}>
-                <div className="token-card-heading">
-                  <TokenSample name={name} value={value} />
-                  <div><span className="token-kind">{categories.find((item) => item.value === categoryFor(name))?.label}</span><code className="token-name">{name}</code></div>
+                <TokenSample name={name} value={value} />
+                <div className="token-card-details">
+                  {category === "all" && <span className="token-kind">{categories.find(item => item.value === categoryFor(name))?.label}</span>}
+                  <code className="token-usage" dir="ltr">var({name})</code>
+                  <code className="token-value" dir="ltr">{value}</code>
                 </div>
-                <code className="token-value">{value}</code>
-                <div className="token-card-footer">
-                  <code className="token-usage">var({name})</code>
-                  <CopyAction size="xs" variant="ghost" shape="icon" aria-label={`Copy ${name}`} text={`var(${name})`} copiedMessage={`Copied var(${name}).`} errorMessage={`Copy is unavailable. Select var(${name}) above to copy it.`} />
-                </div>
+                <CopyAction size="sm" variant="ghost" shape="icon" aria-label={`Copy ${name}`} text={`var(${name})`}
+                  copiedMessage={`Copied var(${name}).`} errorMessage={`Copy is unavailable. Select var(${name}) above to copy it.`} />
               </li>
             ))}
           </ul>

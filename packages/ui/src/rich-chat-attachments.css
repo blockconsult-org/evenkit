@@ -45,11 +45,10 @@
   border-style: solid; border-color: var(--pk-color-border); background: var(--pk-color-surface);
 }
 .pk-chat-composer-attachments .pk-file-dropzone-icon {
-  inline-size: var(--pk-space-5); block-size: var(--pk-space-5); border: 0; background: transparent; color: var(--pk-color-fg-muted);
+  color: var(--pk-color-fg-muted);
 }
+.pk-chat-composer-attachments .pk-file-dropzone-icon > .pk-icon { inline-size: var(--pk-icon-size-md); block-size: var(--pk-icon-size-md); }
 .pk-chat-composer-attachments :is(.pk-field-hint, .pk-upload-summary > p, .pk-file-metadata, .pk-file-message) { font-size: var(--pk-font-size-xs); }
-.pk-chat-composer-attachments .pk-upload-summary:has(> p:empty):has(> .pk-upload-actions:empty) { display: none; }
-.pk-chat-composer-attachments .pk-upload-actions { gap: var(--pk-space-1); }
 .pk-chat-composer-attachments .pk-file-row { padding-block: var(--pk-space-3); }
 .pk-chat-composer-attachments .pk-file-row:last-child { border-block-end: 0; padding-block-end: 0; }
 .pk-chat-composer-attachments .pk-file-row-icon { background: var(--pk-color-surface); }

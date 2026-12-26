@@ -74,8 +74,8 @@ function SavedTableViewsSession({ controller, value, onApply, disabled = false, 
     <div className="pk-saved-table-views-toolbar">
       <SelectField label={labels.label} value={selected?.id ?? ""} placeholder={labels.placeholder} disabled={unavailable || controller.views.length === 0}
         options={controller.views.map(view => ({ value: view.id, label: view.name }))} onValueChange={apply} />
-      <Button variant="ghost" disabled={unavailable || !selected} onClick={() => { if (selected) apply(selected.id); }}>{labels.apply}</Button>
-      <Button ref={trigger} variant="outline" aria-expanded={managed} aria-controls={id} disabled={disabled} onClick={() => setManaged(open => !open)}>{labels.manage}</Button>
+      {selected && <Button variant="ghost" disabled={unavailable} onClick={() => apply(selected.id)}>{labels.apply}</Button>}
+      <Button ref={trigger} variant="outline" aria-expanded={managed} aria-controls={managed ? id : undefined} disabled={disabled} onClick={() => setManaged(open => !open)}>{labels.manage}</Button>
     </div>
     {controller.loading ? <p role="status">{labels.loading}</p> : null}
     {activeError ? <div className="pk-saved-table-views-error"><p role="alert">{errorLabels[activeError]}</p>
@@ -90,11 +90,13 @@ function SavedTableViewsSession({ controller, value, onApply, disabled = false, 
         }} />
       <div className="pk-saved-table-views-actions">
         <Button disabled={unavailable} onClick={create}>{labels.create}</Button>
-        <Button variant="outline" disabled={unavailable || !selected} onClick={() => { if (selected) report(controller.update(selected.id, value), { key: "updated" }); }}>{labels.update}</Button>
-        <Button variant="outline" disabled={unavailable || !selected} onClick={() => { if (selected) report(controller.rename(selected.id, name), { key: "renamed" }); }}>{labels.rename}</Button>
-        <Button variant="ghost" disabled={unavailable || !selected} onClick={() => {
-          if (selected && report(controller.remove(selected.id), { key: "removed" })) { setSelectedId(""); setName(""); nameField.current?.focus(); }
-        }}>{labels.remove}</Button>
+        {selected && <>
+          <Button variant="outline" disabled={unavailable} onClick={() => report(controller.update(selected.id, value), { key: "updated" })}>{labels.update}</Button>
+          <Button variant="outline" disabled={unavailable} onClick={() => report(controller.rename(selected.id, name), { key: "renamed" })}>{labels.rename}</Button>
+          <Button variant="ghost" disabled={unavailable} onClick={() => {
+            if (report(controller.remove(selected.id), { key: "removed" })) { setSelectedId(""); setName(""); nameField.current?.focus(); }
+          }}>{labels.remove}</Button>
+        </>}
         <Button variant="ghost" onClick={() => { trigger.current?.focus(); setManaged(false); }}>{labels.close}</Button>
       </div>
     </div> : null}

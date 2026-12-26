@@ -1,5 +1,5 @@
-import { useCallback, useRef, useState } from "react";
-import { ActionMessage, ArchiveIcon, Badge, BulkActionBar, Button, ColumnSettings, DataTable, IconButton, SortControl, useRemoteTable, useTableSelection, type DataTableColumn, type DataTableQuery, type RemoteTableLoadContext, type TableSort } from "@evenkit/ui";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { ActionMessage, ArchiveIcon, Badge, BulkActionBar, Button, ColumnSettings, DataTable, SortControl, useRemoteTable, useTableSelection, type DataTableColumn, type DataTableQuery, type RemoteTableLoadContext, type TableSort } from "@evenkit/ui";
 import "./remote-table-preview.css";
 
 interface Project { id: string; name: string; owner: string; budget: number; status: string }
@@ -28,14 +28,14 @@ const initialQuery: DataTableQuery = { pageIndex: 0, pageSize: 5, search: "", so
 const settings = columns.map(column => ({ id: column.id, label: column.header, required: column.hideable === false }));
 const sortFields = columns.map(column => ({ id: column.id, label: column.header }));
 
-function RemoteExample() {
+function RemoteExample({ showSettings }: { showSettings: boolean }) {
   const [query, setQuery] = useState<DataTableQuery>(initialQuery);
   const [projects, setProjects] = useState(initialProjects);
   const [hiddenIds, setHiddenIds] = useState<readonly string[]>([]);
   const [density, setDensity] = useState<"default" | "compact">("default");
   const [message, setMessage] = useState("");
   const failNext = useRef(false);
-  const retryRef = useRef<HTMLButtonElement>(null);
+  const resetRef = useRef<HTMLButtonElement>(null);
   const selection = useTableSelection(query.search);
   const load = useCallback(async (requested: DataTableQuery, { signal }: RemoteTableLoadContext) => {
     const shouldFail = failNext.current;
@@ -57,20 +57,20 @@ function RemoteExample() {
   }, [projects]);
   const result = useRemoteTable({ query, load });
   return <div className="remote-table-preview">
-    <div className="remote-table-preview-heading"><h3>Project directory</h3><p>Browse twelve sample projects through an asynchronous page loader.</p></div>
+    <div className="remote-table-preview-heading"><h3>Project directory</h3><p><bdi>{showSettings ? "Open Display settings to hide columns or change row spacing. Project stays visible." : "Select projects across pages. A new search clears your selection."}</bdi></p></div>
     <DataTable data={result.data} columns={columns} getRowId={row => row.id} caption="Remote projects" searchLabel="Search remote projects"
       remote={{ query, total: result.total, onQueryChange: setQuery }} loading={result.loading} error={result.error} onRetry={result.retry}
       initialPageSize={5} pageSizeOptions={[5, 10]} hiddenColumnIds={hiddenIds} density={density}
-      selection={{ ...selection, getRowLabel: row => row.name, scopeLabel: "Records across pages of this search", actions: <IconButton label="Archive selected" onClick={() => {
+      selection={{ ...selection, getRowLabel: row => row.name, scopeLabel: "Across pages of this search", actions: <Button size="sm" startIcon={<ArchiveIcon size="sm" />} onClick={() => {
         const ids = selection.selectedIds;
-        retryRef.current?.focus();
+        resetRef.current?.focus();
         setProjects(current => current.filter(row => !ids.includes(row.id)));
         selection.onSelectionChange([]);
         setMessage(`${ids.length} selected ${ids.length === 1 ? "project" : "projects"} archived.`);
-      }}><ArchiveIcon size="sm" /></IconButton> }}
+      }}>Archive selected</Button> }}
       toolbar={<><SortControl fields={sortFields} value={query.sort} onValueChange={sort => setQuery(current => ({ ...current, sort, pageIndex: 0 }))} /><ColumnSettings columns={settings} hiddenIds={hiddenIds} onHiddenIdsChange={setHiddenIds} density={density} onDensityChange={setDensity} /></>} />
     <p role="status" aria-label="Bulk action result" className="remote-table-preview-note">{message}</p>
-    <section className="remote-table-preview-options"><h3>Preview options</h3><div><Button ref={retryRef} variant="outline" size="sm" onClick={() => { failNext.current = true; result.retry(); }}>Fail next request</Button><Button variant="ghost" size="sm" onClick={() => { failNext.current = false; setProjects(initialProjects); setQuery(initialQuery); selection.onSelectionChange([]); setMessage(""); result.retry(); }}>Reset directory</Button></div><p>Selection survives pagination and sorting. Changing the search clears it. Requests stay local to this preview.</p></section>
+    <section className="remote-table-preview-options"><h3>Preview options</h3><div><Button variant="outline" size="sm" onClick={() => { failNext.current = true; result.retry(); }}>Fail next request</Button><Button ref={resetRef} variant="ghost" size="sm" onClick={() => { failNext.current = false; setProjects(initialProjects); setQuery(initialQuery); setHiddenIds([]); setDensity("default"); selection.onSelectionChange([]); setMessage(""); result.retry(); }}>Reset directory</Button></div><p>Requests and changes to these sample projects stay in this preview.</p></section>
   </div>;
 }
 
@@ -82,7 +82,7 @@ function SortExample() {
     return sort.direction === "asc" ? result : -result;
   });
   return <div className="remote-table-preview"><SortControl label="Sort projects" fields={[{ id: "name", label: "Project name" }, { id: "budget", label: "Budget" }]} value={sort} onValueChange={setSort} />
-    <ul className="remote-table-preview-list">{sorted.map(project => <li key={project.id}><strong>{project.name}</strong><span>{money.format(project.budget)}</span></li>)}</ul>
+    <ul className="remote-table-preview-list" aria-label="Project budgets">{sorted.map(project => <li key={project.id}><strong>{project.name}</strong><span>{money.format(project.budget)}</span></li>)}</ul>
   </div>;
 }
 
@@ -90,12 +90,28 @@ function BulkExample() {
   const [count, setCount] = useState(3);
   const [message, setMessage] = useState("");
   const resetRef = useRef<HTMLButtonElement>(null);
-  return <div className="remote-table-preview"><BulkActionBar count={count} scopeLabel="Records across all pages of this search" onClear={() => { resetRef.current?.focus(); setCount(0); }}><Button size="sm" onClick={() => { resetRef.current?.focus(); setMessage(`${count} selected records marked for review.`); setCount(0); }}>Mark for review</Button></BulkActionBar>
-    {message ? <ActionMessage>{message}</ActionMessage> : null}<Button ref={resetRef} variant="outline" onClick={() => { setCount(3); setMessage(""); }}>Select sample records</Button></div>;
+  const actionRef = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (restoreFocus.current) (count ? actionRef : resetRef).current?.focus();
+    restoreFocus.current = false;
+  }, [count]);
+  function changeSelection(next: number, notice = "") {
+    restoreFocus.current = true;
+    setCount(next);
+    setMessage(notice);
+  }
+  return <div className="remote-table-preview">
+    <BulkActionBar count={count} scopeLabel="Meridian release, Aster research and Cedar handover" onClear={() => changeSelection(0)}>
+      <Button ref={actionRef} size="sm" onClick={() => changeSelection(0, `${count} selected records marked for review.`)}>Mark for review</Button>
+    </BulkActionBar>
+    {message ? <ActionMessage tone="success">{message}</ActionMessage> : null}
+    {!count && <Button ref={resetRef} variant="outline" onClick={() => changeSelection(3)}>Select sample records</Button>}
+  </div>;
 }
 
 export function RemoteTablePreview({ id }: { id: string }) {
   if (id === "sort-control") return <SortExample />;
   if (id === "bulk-actions") return <BulkExample />;
-  return <RemoteExample />;
+  return <RemoteExample showSettings={id === "column-settings"} />;
 }

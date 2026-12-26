@@ -29,7 +29,7 @@ export function PasswordResetPage({ onSubmit, contextKey, brand, title, descript
   });
 
   return (
-    <AuthLayout dir={dir} brand={brand} title={title === undefined ? labels.resetTitle : title} description={description === undefined ? labels.resetDescription : description} footer={footer} contentAs={contentAs} headingAs={headingAs} className={className}>
+    <AuthLayout dir={dir} brand={brand} title={title === undefined ? labels.resetTitle : title} description={description === undefined && !submission.succeeded ? labels.resetDescription : description} footer={footer} contentAs={contentAs} headingAs={headingAs} className={className}>
       {submission.succeeded ? <AuthSuccess ref={submission.messageRef} message={submission.successMessage} footer={successFooter} /> : (
         <>
           <form ref={submission.formRef} className="pk-auth-form" aria-label={labels.resetForm} aria-busy={submission.pending || undefined} method="post" noValidate onSubmit={submission.handleSubmit}>

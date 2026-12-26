@@ -78,7 +78,9 @@ function WorkspaceSession({ nodes, scopeKey, loadChildren, defaultExpandedIds, l
     return () => controller.abort();
   }, [selected, retry, scopeKey]);
   useLayoutEffect(() => {
-    if (mobileDetail && window.matchMedia("(max-width: 640px)").matches) detail.current?.focus();
+    // The host can be a narrow pane inside a desktop workspace.
+    const sidebar = container.current?.querySelector(".pk-document-workspace-sidebar");
+    if (mobileDetail && sidebar && getComputedStyle(sidebar).display === "none") detail.current?.focus();
   }, [mobileDetail, selected?.id]);
   function openNode(node: TreeNode) {
     const item = [...container.current?.querySelectorAll<HTMLElement>('[role="treeitem"]') ?? []].find(element => element.dataset.nodeId === node.id);
@@ -96,7 +98,7 @@ function WorkspaceSession({ nodes, scopeKey, loadChildren, defaultExpandedIds, l
   function resize(nextPercent: number) { const value = width(nextPercent); setPercent(value); onSidebarResize?.(value); }
   function backToFolders() { setMobileDetail(false); requestAnimationFrame(() => container.current?.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]')?.focus()); }
   return <LocaleDirectionProvider dir={dir}><section dir={dir} className={classes("pk-document-workspace", className)} aria-label={title}>
-    <header className="pk-document-workspace-header"><span className="pk-document-workspace-icon" aria-hidden="true"><FolderIcon /></span><div><h3>{title}</h3><p>{labels.description}</p></div></header>
+    <header className="pk-document-workspace-header"><h3>{title}</h3><p>{labels.description}</p></header>
     <div ref={container} className="pk-document-workspace-panes" data-detail={mobileDetail || undefined} style={{ "--pk-workspace-sidebar": `${percent}%` } as CSSProperties}>
       <aside id={sidebarId} className="pk-document-workspace-sidebar" aria-label={labels.navigation}><TreeView nodes={nodes} scopeKey={scopeKey} selectedId={selected?.id ?? null} onSelect={select} {...(loadChildren ? { loadChildren } : {})} {...(defaultExpandedIds ? { defaultExpandedIds } : {})} /></aside>
       <div role="separator" tabIndex={0} aria-label={labels.resizeNavigation} aria-orientation="vertical" aria-controls={sidebarId} aria-valuemin={20} aria-valuemax={60} aria-valuenow={Math.round(percent)} aria-valuetext={formatNumber(percent / 100, { style: "percent" })} className="pk-document-workspace-resizer"

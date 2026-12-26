@@ -61,6 +61,8 @@ test("loading restarts safely, announces once and preserves focus and content ge
 
   for (const width of [360, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
+    const blocks = await shapes.locator('[data-variant="block"]').evaluateAll(elements => elements.map(element => element.getBoundingClientRect().height));
+    expect(blocks).toEqual([32, 40, 48]);
     const ready = await project.boundingBox();
     await reload.press("Enter");
     const pending = await project.boundingBox();

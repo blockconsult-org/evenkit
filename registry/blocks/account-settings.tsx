@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { themeNames } from "@evenkit/tokens";
-import { AppearancePreferences, Avatar, Button, FormSection, IconButton, LocaleDirectionProvider, RotateCcwIcon, SaveStatus, TextField, useComponentLabels, useLocaleDirection, type AppearancePreferencesProps, type AppearanceValue } from "@evenkit/ui";
+import { AppearancePreferences, Avatar, Button, FormSection, LocaleDirectionProvider, SaveStatus, TextField, useComponentLabels, useLocaleDirection, type AppearancePreferencesProps, type AppearanceValue } from "@evenkit/ui";
 
 export const defaultProfileSettingsLabels = {
   label: "Profile settings", heading: "Your profile", description: "Update the name and email shown on your account.", name: "Full name", email: "Email address",
@@ -54,7 +54,7 @@ function ProfileForm({ profile, onSave, onSaved, labels: overrides, dir }: Profi
   function reset() { request.current?.abort(); request.current = null; returnToName.current = pending; setPending(false); setDraft(saved); setAttempted(false); setError(null); setNote(null); if (!pending) name.current?.focus(); }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (request.current) return;
+    if (request.current || !dirty) return;
     setAttempted(true);
     if (!draft.name.trim()) { name.current?.focus(); return; }
     if (!draft.email.trim() || !email.current?.validity.valid) { email.current?.focus(); return; }
@@ -73,14 +73,18 @@ function ProfileForm({ profile, onSave, onSaved, labels: overrides, dir }: Profi
     }
   }
   const errorText = error?.kind === "host" ? error.message : error ? labels[error.kind] : "";
-  return <form dir={dir ?? direction} className="pk-profile-settings" aria-label={labels.label} onSubmit={event => { void submit(event); }} onReset={event => { event.preventDefault(); reset(); }}>
-    <div className="pk-profile-summary"><Avatar name={saved.name} size="lg" decorative /><div><strong>{saved.name}</strong><p>{saved.email}</p></div></div>
+  return <form dir={dir ?? direction} className="pk-profile-settings" aria-label={labels.label} noValidate onSubmit={event => { void submit(event); }} onReset={event => { event.preventDefault(); reset(); }}>
+    <div className="pk-profile-summary"><Avatar name={saved.name} size="lg" decorative /><div><strong><bdi>{saved.name}</bdi></strong><p><bdi>{saved.email}</bdi></p></div></div>
     <FormSection heading={labels.heading} description={labels.description}>
       <TextField ref={name} label={labels.name} name="name" autoComplete="name" required disabled={pending} value={draft.name} onChange={event => update({ name: event.target.value })} onInvalid={() => setAttempted(true)} error={attempted && !draft.name.trim() ? labels.invalidName : undefined} />
       <TextField ref={email} label={labels.email} name="email" autoComplete="email" type="email" required disabled={pending} value={draft.email} onChange={event => update({ email: event.target.value })} onInvalid={() => setAttempted(true)} error={attempted && (!draft.email.trim() || email.current?.validity.typeMismatch) ? labels.invalidEmail : undefined} />
     </FormSection>
     <SaveStatus state={error ? "error" : pending ? "saving" : note === "saved" ? "saved" : dirty ? "dirty" : "idle"} role={error ? "alert" : "status"}>{errorText || (pending ? labels.saving : note ? labels[note] : dirty ? labels.dirty : labels.clean)}</SaveStatus>
-    <div className="pk-settings-actions"><Button type="submit" loading={pending} disabled={!dirty && !pending}>{error ? labels.retry : labels.save}</Button><IconButton type="reset" label={labels.reset} disabled={pending || !dirty}><RotateCcwIcon size="sm" /></IconButton>{pending ? <Button ref={cancel} variant="outline" onClick={cancelSave}>{labels.cancel}</Button> : null}</div>
+    <div className="pk-settings-actions">
+      <Button type="submit" loading={pending} disabled={!dirty && !pending}>{error ? labels.retry : labels.save}</Button>
+      {/* Keep the cancel control separate so its click cannot trigger the newly rendered native reset. */}
+      {pending ? <Button key="cancel" ref={cancel} variant="outline" onClick={cancelSave}>{labels.cancel}</Button> : <Button key="reset" type="reset" variant="ghost" disabled={!dirty}>{labels.reset}</Button>}
+    </div>
   </form>;
 }
 
@@ -147,6 +151,6 @@ function StoredAppearance({ storageKey, initialValue = defaultAppearance, onValu
   }
   return <FormSection dir={dir ?? direction} heading={labels.heading} description={labels.description}>
     <AppearancePreferences {...(preferenceLabels ? { labels: preferenceLabels } : {})} value={value} onValueChange={change} locales={locales} disabled={!ready} />
-    <p className="pk-settings-note" role="status">{storageNote ? labels[storageNote] : labels.system}</p>
+    <p className="pk-settings-note" role="status">{storageNote ? labels[storageNote] : value.mode === "system" ? labels.system : null}</p>
   </FormSection>;
 }

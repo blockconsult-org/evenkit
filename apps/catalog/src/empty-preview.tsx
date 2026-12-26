@@ -54,7 +54,7 @@ export function EmptyPreview() {
   return (
     <div className="empty-workbench">
       <section className="empty-section" aria-label="First-use example">
-        <div className="empty-section-heading"><h3>Start a workspace</h3><p>Give people a clear first step and a useful alternative.</p></div>
+        <div className="empty-section-heading"><h3>Start a workspace</h3></div>
         {firstUseState === "empty" ? (
           <EmptyState
             icon={<FolderIcon />}
@@ -75,7 +75,7 @@ export function EmptyPreview() {
       </section>
 
       <section className="empty-section" aria-label="No-results example">
-        <div className="empty-section-heading"><h3>Find a project</h3><p>Let people change the search or expand the results without losing their place.</p></div>
+        <div className="empty-section-heading"><h3>Find a project</h3><p>Budget report is archived. Include archived projects to find it by name.</p></div>
         <div className="empty-search-example">
           <TextField
             ref={searchRef}
@@ -86,7 +86,7 @@ export function EmptyPreview() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-          <p className="empty-result-count" role="status" aria-label="Project search status" aria-atomic="true">
+          <p className={matchingProjects.length ? "empty-result-count" : "pk-visually-hidden"} role="status" aria-label="Project search status" aria-atomic="true">
             {matchingProjects.length} {matchingProjects.length === 1 ? "project" : "projects"} found.
           </p>
           {matchingProjects.length === 0 ? (
@@ -118,7 +118,7 @@ export function EmptyPreview() {
       </section>
 
       <section className="empty-section" aria-label="Recoverable failure example">
-        <div className="empty-section-heading"><h3>Recover from a failed request</h3><p>Offer a retry and practical help when content cannot be loaded.</p></div>
+        <div className="empty-section-heading"><h3>Recover from a failed request</h3></div>
         {recovered ? (
           <ActionMessage tone="success">The retry preview succeeded. No external service was contacted.</ActionMessage>
         ) : (
@@ -142,14 +142,14 @@ export function EmptyPreview() {
       </section>
 
       <section className="empty-section" aria-label="RTL empty-state example">
-        <div className="empty-section-heading"><h3>A compact alternative</h3><p>A single secondary action can be enough. This example uses a right-to-left layout.</p></div>
+        <div className="empty-section-heading"><h3>Right-to-left project search</h3></div>
         <div className="empty-rtl-example" dir="rtl">
           <EmptyState
             size="sm"
             align="start"
             titleAs="h4"
             title="No project selected"
-            description="Return to the project search to find a project in this workspace."
+            description={<bdi>Return to the project search to find a project in this workspace.</bdi>}
             secondaryAction={<Button size="sm" variant="outline" onClick={resetSearch}>Search projects again</Button>}
           />
         </div>

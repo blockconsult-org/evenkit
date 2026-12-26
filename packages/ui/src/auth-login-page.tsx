@@ -37,7 +37,7 @@ export function LoginPage({ onSubmit, contextKey, forgotPasswordLink, brand, tit
   });
 
   return (
-    <AuthLayout dir={dir} brand={brand} title={title === undefined ? labels.loginTitle : title} description={description === undefined ? labels.loginDescription : description} footer={footer} contentAs={contentAs} headingAs={headingAs} className={className}>
+    <AuthLayout dir={dir} brand={brand} title={title === undefined ? labels.loginTitle : title} description={description === undefined && !submission.succeeded ? labels.loginDescription : description} footer={footer} contentAs={contentAs} headingAs={headingAs} className={className}>
       {submission.succeeded ? <AuthSuccess ref={submission.messageRef} message={submission.successMessage} footer={successFooter} /> : (
         <>
           <form ref={submission.formRef} className="pk-auth-form" aria-label={labels.loginForm} aria-busy={submission.pending || undefined} method="post" noValidate onSubmit={submission.handleSubmit}>

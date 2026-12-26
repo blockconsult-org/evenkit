@@ -3,7 +3,6 @@
 import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import { Button } from "./button.js";
 import { ArrowLeftRightIcon, ArrowUpDownIcon, CheckIcon, LayoutGridIcon, RotateCcwIcon, UploadIcon } from "./icons.js";
-import { CameraIcon } from "./icons-technology.js";
 import { formatFileSize } from "./formatting-utils.js";
 import { ImageCropError, imageCropIssueMessage, type ImageCropIssue, drawImageCrop, exportImageCrop, imageCropGeometry, type ImageCropSettings, type ImageOutputConstraints } from "./image-editor-model.js";
 
@@ -33,12 +32,12 @@ const dimensions = (width: number, height: number, locale: string) => `${new Int
 const defaultLabels: ImageEditorLabels = {
   title: kind => kind === "avatar" ? "Edit avatar" : kind === "logo" ? "Edit logo" : "Edit image", description: "Choose the crop. Save a copy when it looks right.",
   choose: "Choose image", replace: "Replace image", browse: "Browse files", opening: "Opening image…", retry: "Retry image", save: "Save image",
-  fileHint: (bytes, locale) => `PNG, JPEG, WebP, GIF or AVIF · Up to ${formatFileSize(bytes, { locale })}`,
+  fileHint: (bytes, locale) => `PNG, JPEG, WebP, GIF or AVIF · Up to ${formatFileSize(bytes, { locale, base: 1024 })}`,
   square: "Square · 1:1", landscape: "Landscape · 4:3", wide: "Wide · 16:9", portrait: "Portrait · 3:4", customRatio: "Custom ratio", sourceImage: "Source image",
   preview: "Crop preview", previewLabel: "Cropped image preview", previewHelp: "Drag to reposition. Use the sliders for precise adjustments.", adjust: "Adjust crop", aspectRatio: "Aspect ratio", zoom: "Zoom",
   position: "Crop position", horizontal: "Horizontal position", vertical: "Vertical position", rotate: "Rotate 90°", reset: "Reset crop",
   guides: "Guides", savedOutput: "Saved output", exportSize: "Export size", outputLimit: "Output limit",
-  selectedSource: (width, height, bytes, locale) => `${dimensions(width, height, locale)} pixels${bytes === null ? "" : ` · ${formatFileSize(bytes, { locale })}`}`,
+  selectedSource: (width, height, bytes, locale) => `${dimensions(width, height, locale)} pixels${bytes === null ? "" : ` · ${formatFileSize(bytes, { locale, base: 1024 })}`}`,
   sourceDimensions: (width, height, locale) => `${dimensions(width, height, locale)} source`, outputDimensions: (width, height, locale) => `${dimensions(width, height, locale)} pixels`,
   maximumDimensions: (width, height, locale) => `Up to ${dimensions(width, height, locale)} pixels`, ready: (width, height, locale) => `Image ready: ${dimensions(width, height, locale)} pixels.`,
   outputHint: format => `${format} · Original image stays unchanged`, zoomValue: (value, locale) => `${new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value)}×`,
@@ -174,15 +173,15 @@ export function ImageEditor({ source = null, onSourceChange, onExport, constrain
   if (!ratios.some(item => item.value === settings.aspectRatio)) ratios.unshift({ label: labels.customRatio, value: settings.aspectRatio });
   const sourceName = typeof File !== "undefined" && actualSource instanceof File ? actualSource.name : labels.sourceImage;
   const formatName = outputType.replace("image/", "").toUpperCase();
-  const outputActions = <footer className="pk-image-editor-footer"><div className="pk-image-editor-output"><span>{notice ? labels.savedOutput : loaded ? labels.exportSize : labels.outputLimit}</span><strong>{geometry ? labels.outputDimensions(geometry.outputWidth, geometry.outputHeight, locale) : labels.maximumDimensions(constraints.maxWidth ?? 1024, constraints.maxHeight ?? 1024, locale)}</strong><span>{labels.outputHint(formatName)}</span></div><Button startIcon={notice ? <CheckIcon /> : <UploadIcon />} disabled={!loaded || !!geometryError} loading={pending} aria-describedby={combinedError ? errorId : undefined} onClick={() => void save()}>{labels.save}</Button></footer>;
+  const outputActions = <footer className="pk-image-editor-footer"><div className="pk-image-editor-output"><span>{notice ? labels.savedOutput : loaded ? labels.exportSize : labels.outputLimit}</span><strong dir="auto">{geometry ? labels.outputDimensions(geometry.outputWidth, geometry.outputHeight, locale) : labels.maximumDimensions(constraints.maxWidth ?? 1024, constraints.maxHeight ?? 1024, locale)}</strong><span>{labels.outputHint(formatName)}</span></div><Button startIcon={notice ? <CheckIcon /> : <UploadIcon />} disabled={!loaded || !!geometryError} loading={pending} aria-describedby={combinedError ? errorId : undefined} onClick={() => void save()}>{labels.save}</Button></footer>;
 
   return <LocaleDirectionProvider dir={dir}><section dir={dir} className={`pk-image-editor ${className ?? ""}`} data-kind={kind} data-loaded={!!loaded || undefined} aria-labelledby={headingId}>
-    <header className="pk-image-editor-header"><span className="pk-image-editor-symbol" aria-hidden="true"><CameraIcon /></span><div><h2 id={headingId}>{labels.title(kind)}</h2><p>{labels.description}</p></div><span className="pk-image-editor-format">{formatName}</span></header>
+    <header className="pk-image-editor-header"><div><h2 id={headingId}>{labels.title(kind)}</h2><p>{labels.description}</p></div></header>
     <div className="pk-image-editor-body">
     <label className="pk-image-editor-file"><input ref={fileInput} type="file" aria-label={labels.choose} accept="image/png,image/jpeg,image/webp,image/gif,image/avif" disabled={pending} aria-invalid={!!loadError || undefined} aria-describedby={loadError ? errorId : undefined} onChange={event => {
       const file = event.currentTarget.files?.[0]; if (!file) return;
       setLocalFile({ file, source, context: contextKey }); onSourceChange?.(file); event.currentTarget.value = "";
-    }} /><span className="pk-image-editor-upload-icon" aria-hidden="true"><UploadIcon /></span><span className="pk-image-editor-file-copy"><strong title={loaded ? sourceName : undefined}>{loaded ? sourceName : labels.choose}</strong><span>{loaded ? labels.selectedSource(loaded.naturalWidth, loaded.naturalHeight, actualSource instanceof Blob ? actualSource.size : null, locale) : labels.fileHint(maxSourceBytes, locale)}</span></span><span className="pk-image-editor-browse" aria-hidden="true">{loaded ? labels.replace : labels.browse}</span></label>
+    }} /><span className="pk-image-editor-upload-icon" aria-hidden="true"><UploadIcon /></span><span className="pk-image-editor-file-copy"><strong><bdi>{loaded ? sourceName : labels.choose}</bdi></strong><span dir="auto">{loaded ? labels.selectedSource(loaded.naturalWidth, loaded.naturalHeight, actualSource instanceof Blob ? actualSource.size : null, locale) : labels.fileHint(maxSourceBytes, locale)}</span></span><span className="pk-image-editor-browse" aria-hidden="true">{loaded ? labels.replace : labels.browse}</span></label>
     {loading && <p className="pk-image-editor-loading" role="status">{labels.opening}</p>}
     {loaded && <div className="pk-image-editor-layout">
       <figure className="pk-image-editor-stage"><div className="pk-image-editor-stage-heading"><strong>{labels.preview}</strong><Button size="sm" variant="ghost" startIcon={<LayoutGridIcon />} aria-pressed={guides} onClick={() => setGuides(value => !value)}>{labels.guides}</Button></div><div className="pk-image-editor-canvas-wrap"><div className="pk-image-editor-canvas-frame" style={{ width: `calc(var(--pk-image-editor-preview-size) * ${settings.aspectRatio})` }}><canvas ref={canvas} role="img" aria-label={labels.previewLabel} aria-describedby={helpId} onPointerDown={event => {
@@ -194,16 +193,16 @@ export function ImageEditor({ source = null, onSourceChange, onExport, constrain
       </figure>
       <div className="pk-image-editor-adjustments"><fieldset disabled={pending} className="pk-image-editor-controls" aria-describedby={geometryError ? errorId : undefined}><legend>{labels.adjust}</legend>
         <fieldset className="pk-image-editor-ratios"><legend>{labels.aspectRatio}</legend><div>{ratios.map(item => <label key={item.value} title={item.label}><input type="radio" name={`${headingId}-ratio`} aria-label={item.label} checked={settings.aspectRatio === item.value} onChange={() => adjust({ aspectRatio: item.value })} /><span className="pk-image-editor-ratio-shape" aria-hidden="true"><i style={{ width: `calc(var(--pk-space-6) * ${Math.min(1, item.value)})`, aspectRatio: item.value }} /></span><span>{item.shortLabel ?? item.label}</span></label>)}</div></fieldset>
-        <label className="pk-image-editor-range"><span>{labels.zoom}<output aria-hidden="true">{labels.zoomValue(settings.zoom, locale)}</output></span><input aria-label={labels.zoom} aria-valuetext={labels.zoomValue(settings.zoom, locale)} type="range" min={1} max={8} step={0.1} value={settings.zoom} onChange={event => adjust({ zoom: Number(event.target.value) })} /></label>
+        <label className="pk-image-editor-range"><span>{labels.zoom}<output dir="auto" aria-hidden="true">{labels.zoomValue(settings.zoom, locale)}</output></span><input aria-label={labels.zoom} aria-valuetext={labels.zoomValue(settings.zoom, locale)} type="range" min={1} max={8} step={0.1} value={settings.zoom} onChange={event => adjust({ zoom: Number(event.target.value) })} /></label>
         <div className="pk-image-editor-position" role="group" aria-label={labels.position}><label className="pk-image-editor-range"><span><ArrowLeftRightIcon aria-hidden="true" />{labels.horizontal}<output aria-hidden="true">{labels.percent(settings.positionX, locale)}</output></span><input aria-label={labels.horizontal} aria-valuetext={labels.percent(settings.positionX, locale)} type="range" min={0} max={1} step={0.01} value={settings.positionX} onChange={event => adjust({ positionX: Number(event.target.value) })} /></label>
         <label className="pk-image-editor-range"><span><ArrowUpDownIcon aria-hidden="true" />{labels.vertical}<output aria-hidden="true">{labels.percent(settings.positionY, locale)}</output></span><input aria-label={labels.vertical} aria-valuetext={labels.percent(settings.positionY, locale)} type="range" min={0} max={1} step={0.01} value={settings.positionY} onChange={event => adjust({ positionY: Number(event.target.value) })} /></label></div>
-        <div className="pk-image-editor-transform"><div className="pk-image-editor-actions"><Button size="sm" variant="outline" startIcon={<RotateCcwIcon />} onClick={() => adjust({ rotation: ((settings.rotation + 90) % 360) as ImageCropSettings["rotation"] })}>{labels.rotate}</Button><Button size="sm" variant="ghost" onClick={() => adjust({ rotation: 0, zoom: 1, positionX: 0.5, positionY: 0.5, aspectRatio: defaultAspectRatio })}>{labels.reset}</Button></div><span>{labels.rotation(settings.rotation, locale)}</span></div>
+        <div className="pk-image-editor-transform"><div className="pk-image-editor-actions"><Button size="sm" variant="outline" startIcon={<RotateCcwIcon className="pk-image-editor-rotate" />} onClick={() => adjust({ rotation: ((settings.rotation + 90) % 360) as ImageCropSettings["rotation"] })}>{labels.rotate}</Button><Button size="sm" variant="ghost" onClick={() => adjust({ rotation: 0, zoom: 1, positionX: 0.5, positionY: 0.5, aspectRatio: defaultAspectRatio })}>{labels.reset}</Button></div><span><bdi>{labels.rotation(settings.rotation, locale)}</bdi></span></div>
       </fieldset>{outputActions}</div>
     </div>}
     {combinedError && <p id={errorId} role="alert">{combinedError}</p>}
     {loadError && actualSource && <Button variant="outline" onClick={() => setRetry(value => value + 1)}>{labels.retry}</Button>}
     </div>
     {!loaded && outputActions}
-    <p className="pk-image-editor-status" role="status">{notice ? labels.ready(notice.width, notice.height, locale) : ""}</p>
+    <p className="pk-image-editor-status" dir="auto" role="status">{notice ? labels.ready(notice.width, notice.height, locale) : ""}</p>
   </section></LocaleDirectionProvider>;
 }

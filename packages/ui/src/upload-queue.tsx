@@ -5,9 +5,7 @@ import { Button } from "./button.js";
 import { classes } from "./classes.js";
 import { FileInput, FileRow, type FileSelection } from "./data-workflows.js";
 import { Thumbnail } from "./image.js";
-import { IconButton } from "./icon-button.js";
-import { TrashIcon, XIcon } from "./icons.js";
-import { UploadQueueStore, type UploadAddResult, type UploadItem, type UploadQueueOptions, type UploadRejection } from "./upload-queue-utils.js";
+import { UploadQueueStore, uploadFileIdentity, type UploadAddResult, type UploadItem, type UploadQueueOptions, type UploadRejection } from "./upload-queue-utils.js";
 import { LocaleDirectionProvider, useComponentLabels, useLocale, useLocaleDirection, type KitDirection } from "./localization.js";
 
 export interface UploadQueueCounts { complete: number; total: number; active: number; queued: number; failed: number; cancelled: number }
@@ -100,6 +98,13 @@ export function UploadQueue({ queue, label, hint, accept, maxBytes, disabled = f
   const failed = items.filter(item => item.state === "error").length;
   const cancelled = items.filter(item => item.state === "cancelled").length;
   const summary = labels.summary({ complete, total: items.length, active, queued, failed, cancelled });
+  const errors = rejected.filter(rejection => {
+    // A custom controller can reject files for reasons outside the visible queue.
+    if (!rejection.defaultMessage) return true;
+    if (rejection.reason === "limit") return items.length >= queue.maxFiles;
+    const identity = uploadFileIdentity(rejection.file);
+    return items.some(item => uploadFileIdentity(item.file) === identity);
+  });
   function select(selection: FileSelection) { setRejected(queue.addFiles(selection.accepted).rejected); }
   // Removing a row must leave focus on a stable visible control.
   const rowQueue = { ...queue, remove: (itemId: string) => { picker.current?.focus(); queue.remove(itemId); } };
@@ -108,11 +113,11 @@ export function UploadQueue({ queue, label, hint, accept, maxBytes, disabled = f
     <FileInput ref={picker} label={label} hint={hint} files={items.map(item => item.file)} onFilesSelected={select}
       {...(accept === undefined ? {} : { accept })} {...(maxBytes === undefined ? {} : { maxBytes })}
       {...(name === undefined ? {} : { name })} {...(form === undefined ? {} : { form })} {...(id === undefined ? {} : { id })} />
-    {rejected.length ? <ul className="pk-file-errors" role="alert">{rejected.map((rejection, index) => <li key={index}>{rejection.defaultMessage ? labels[rejection.reason](rejection.file.name) : rejection.message}</li>)}</ul> : null}
-    <div className="pk-upload-summary"><p role="status" aria-atomic="true">{items.length ? summary : emptyMessage === undefined ? labels.empty : emptyMessage}</p><div className="pk-upload-actions">
+    {errors.length ? <ul className="pk-file-errors" role="alert">{errors.map((rejection, index) => <li key={index}>{rejection.defaultMessage ? labels[rejection.reason](rejection.file.name) : rejection.message}</li>)}</ul> : null}
+    <div className={classes("pk-upload-summary", !items.length && emptyMessage === null && "pk-visually-hidden")}><p role="status" aria-atomic="true">{items.length ? summary : emptyMessage === undefined ? labels.empty : emptyMessage}</p><div className="pk-upload-actions">
       {queued ? <Button variant="outline" size="sm" onClick={() => { picker.current?.focus(); queue.start(); }}>{labels.start}</Button> : null}
-      {active || queued ? <IconButton label={labels.cancel} variant="ghost" size="sm" onClick={() => { picker.current?.focus(); queue.cancelAll(); }}><XIcon size="sm" /></IconButton> : null}
-      {complete ? <IconButton label={labels.clear} variant="ghost" size="sm" onClick={() => { picker.current?.focus(); queue.clearCompleted(); }}><TrashIcon size="sm" /></IconButton> : null}
+      {active || queued ? <Button variant="ghost" size="sm" onClick={() => { picker.current?.focus(); queue.cancelAll(); }}>{labels.cancel}</Button> : null}
+      {complete ? <Button variant="ghost" size="sm" onClick={() => { picker.current?.focus(); queue.clearCompleted(); }}>{labels.clear}</Button> : null}
     </div></div>
     {items.length ? <ul className="pk-upload-list" aria-label={labels.queue}>{items.map(item => <UploadQueueRow key={item.id} item={item} queue={rowQueue} showPreview={showPreviews} locale={locale ?? configuration.locale} labels={labels} />)}</ul> : null}
   </fieldset></LocaleDirectionProvider>;

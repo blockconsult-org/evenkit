@@ -5,7 +5,7 @@ import { Button } from "./button.js";
 import { TextField } from "./field.js";
 import { SelectField } from "./select.js";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./dialog.js";
-import { CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, PlusIcon, RotateCcwIcon } from "./icons.js";
+import { CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, RotateCcwIcon } from "./icons.js";
 import { addDateDays, addDateMonths, parseDateOnly } from "./date-utils.js";
 import { SchedulerIssueError, schedulerIssueMessage, type SchedulerIssue, expandSchedulerEvents, rebaseSchedulerExceptions, resolveSchedulerTime, schedulerConflicts, schedulerDays, schedulerWallTime, type SchedulerChange, type SchedulerEvent, type SchedulerOccurrence, type SchedulerView } from "./scheduler-model.js";
 
@@ -130,7 +130,7 @@ export function Scheduler({ events, onChange, contextKey = "scheduler", initialD
   const formatDay = (day: string, long = false) => new Intl.DateTimeFormat(locale, { calendar: "gregory", timeZone: "UTC", weekday: long ? "long" : "short", day: "numeric", month: long ? "long" : "short" }).format(new Date(`${day}T12:00:00Z`));
   const formatTime = (value: string) => new Intl.DateTimeFormat(locale, { calendar: "gregory", timeZone: zone, hour: "2-digit", minute: "2-digit" }).format(new Date(value));
   const monthTitle = new Intl.DateTimeFormat(locale, { calendar: "gregory", timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(`${date}T12:00:00Z`));
-  const weekday = (day: string) => new Intl.DateTimeFormat(locale, { calendar: "gregory", timeZone: "UTC", weekday: "short" }).format(new Date(`${day}T12:00:00Z`));
+  const weekday = (day: string, style: "short" | "narrow" = "short") => new Intl.DateTimeFormat(locale, { calendar: "gregory", timeZone: "UTC", weekday: style }).format(new Date(`${day}T12:00:00Z`));
   const month = (day: string) => new Intl.DateTimeFormat(locale, { calendar: "gregory", timeZone: "UTC", month: "short" }).format(new Date(`${day}T12:00:00Z`));
   const duration = (item: SchedulerOccurrence) => {
     const minutes = Math.round((Date.parse(item.end) - Date.parse(item.start)) / 60_000);
@@ -211,12 +211,21 @@ export function Scheduler({ events, onChange, contextKey = "scheduler", initialD
   const unavailable = loading || !!error || !!dataError;
   const zones = [...new Set([zone, draft?.timeZone ?? zone, ...timeZones])].map(value => ({ value, label: value.replaceAll("_", " ") }));
   const displayedDays = view === "agenda" ? days.filter(day => byDay(day).length > 0) : days;
-  const periodCount = new Set(days.flatMap(day => byDay(day).map(item => item.id))).size;
+  const periodDays = view === "month" ? days.filter(day => day.slice(0, 7) === date.slice(0, 7)) : days;
+  const periodCount = new Set(periodDays.flatMap(day => byDay(day).map(item => item.id))).size;
 
   const dataErrorMessage = !dataError ? "" : dataError === "unknown" ? labels.readFailed : issueMessage(dataError);
   const actionErrorMessage = !actionError ? "" : actionError.kind === "issue" ? issueMessage(actionError.issue) : actionError.kind === "host" ? actionError.message : labels[actionError.kind].trim() || defaultLabels[actionError.kind];
   return <LocaleDirectionProvider dir={dir}><section dir={dir} className={`pk-scheduler ${className ?? ""}`} aria-labelledby={titleId}>
-    <header className="pk-scheduler-header"><div className="pk-scheduler-heading"><span className="pk-scheduler-symbol" aria-hidden="true"><CalendarDaysIcon /></span><div><span className="pk-scheduler-eyebrow">{labels.schedule}</span><h2 id={titleId}>{view === "day" ? formatDay(date, true) : monthTitle}</h2><p>{view === "month" ? labels.monthOverview : `${formatDay(days[0]!)}${days.length > 1 ? ` – ${formatDay(days[days.length - 1]!)}` : ""}`}<span aria-hidden="true"> · </span>{labels.eventCount(periodCount, locale)}</p></div></div>
+    <header className="pk-scheduler-header">
+      <div className="pk-scheduler-heading">
+        <span className="pk-scheduler-eyebrow">{labels.schedule}</span>
+        <h2 id={titleId}>{view === "day" ? formatDay(date, true) : monthTitle}</h2>
+        {!unavailable && <p>
+          {view !== "day" && <>{view === "month" ? labels.monthOverview : <bdi>{formatDay(days[0]!)} – {formatDay(days[days.length - 1]!)}</bdi>}<span aria-hidden="true"> · </span></>}
+          {labels.eventCount(periodCount, locale)}
+        </p>}
+      </div>
       {onChange && <Button ref={newButton} startIcon={<PlusIcon />} disabled={unavailable} onClick={() => { lastOpener.current = newButton.current; create(); }}>{labels.create}</Button>}
     </header>
     <div className="pk-scheduler-controls">
@@ -227,11 +236,11 @@ export function Scheduler({ events, onChange, contextKey = "scheduler", initialD
     </div>
     <p className="pk-scheduler-notice" role="status">{notice ? labels[notice] : ""}</p>
     {loading ? <p className="pk-scheduler-state" role="status">{labels.loading}</p> : error || dataError ? <div className="pk-scheduler-state" role="alert">{error || dataErrorMessage}{onRetry && <Button onClick={onRetry}>{labels.retry}</Button>}</div> : <div className="pk-scheduler-calendar" data-view={view}>
-      {view === "month" && <div className="pk-scheduler-weekdays" aria-hidden="true">{days.slice(0, 7).map(day => <span key={day}>{weekday(day)}</span>)}</div>}
+      {view === "month" && <div className="pk-scheduler-weekdays" aria-hidden="true">{days.slice(0, 7).map(day => <span key={day}><span>{weekday(day)}</span><span data-compact="">{weekday(day, "narrow")}</span></span>)}</div>}
       <div className="pk-scheduler-days" data-view={view}>
       {displayedDays.map(day => { const items = byDay(day); const limit = view === "month" ? 3 : view === "week" ? 4 : items.length; return <section key={day} ref={view === "day" ? dayViewRef : undefined} tabIndex={view === "day" ? -1 : undefined} className="pk-scheduler-day" data-today={day === currentDate || undefined} data-outside={view === "month" && day.slice(0, 7) !== date.slice(0, 7) || undefined} data-empty={!items.length || undefined} aria-label={formatDay(day, true)}>
         <h3 className="pk-scheduler-day-heading">{view === "month" ? <button type="button" className="pk-scheduler-day-open" aria-label={labels.viewDay(formatDay(day, true), items.length, locale)} onClick={() => openDay(day)}><time dateTime={day}>{number(Number(day.slice(8)), locale)}</time>{items.length > 0 && <span className="pk-scheduler-month-count" aria-hidden="true">{number(items.length, locale)}</span>}</button> : <><span>{weekday(day)}{view === "agenda" && <span className="pk-scheduler-day-month"> · {month(day)}</span>}</span><time dateTime={day}>{number(Number(day.slice(8)), locale)}</time>{day === currentDate && <span className="pk-scheduler-today-label">{labels.today}</span>}</>}</h3>
-        {items.length ? <ul>{items.slice(0, limit).map(item => <li key={item.id}><button type="button" className="pk-scheduler-event" onClick={event => edit(item, event.currentTarget)}><span className="pk-scheduler-event-time"><ClockIcon aria-hidden="true" /><span><time dateTime={item.start}>{formatTime(item.start)}</time><span className="pk-scheduler-event-end"> – {formatTime(item.end)}</span></span></span><span className="pk-scheduler-event-details"><strong>{item.event.title}</strong>{eventDateSpan(item) && <span className="pk-scheduler-event-span">{eventDateSpan(item)}</span>}{item.event.recurrence && <span className="pk-scheduler-event-repeat"><RotateCcwIcon aria-hidden="true" />{item.event.recurrence.frequency === "weekly" ? labels.weekly : labels.daily}</span>}</span><span className="pk-scheduler-event-duration">{duration(item)}</span><ChevronRightIcon className="pk-scheduler-event-arrow" aria-hidden="true" /></button></li>)}{items.length > limit && <li><button type="button" className="pk-scheduler-more" aria-label={labels.viewAll(formatDay(day, true), items.length, locale)} onClick={() => openDay(day)}>{labels.more(items.length - limit, locale)}<ChevronRightIcon aria-hidden="true" /></button></li>}</ul> : <p className="pk-scheduler-empty">{labels.emptyDay}</p>}
+        {items.length ? <ul>{items.slice(0, limit).map(item => <li key={item.id}><button type="button" className="pk-scheduler-event" onClick={event => edit(item, event.currentTarget)}><span className="pk-scheduler-event-time"><bdi dir="ltr"><time dateTime={item.start}>{formatTime(item.start)}</time><span className="pk-scheduler-event-end"> – <time dateTime={item.end}>{formatTime(item.end)}</time></span></bdi></span><span className="pk-scheduler-event-details"><strong>{item.event.title}</strong>{eventDateSpan(item) && <span className="pk-scheduler-event-span">{eventDateSpan(item)}</span>}{item.event.recurrence && <span className="pk-scheduler-event-repeat"><RotateCcwIcon aria-hidden="true" />{item.event.recurrence.frequency === "weekly" ? labels.weekly : labels.daily}</span>}</span><span className="pk-scheduler-event-duration">{duration(item)}</span><ChevronRightIcon className="pk-scheduler-event-arrow" aria-hidden="true" /></button></li>)}{items.length > limit && <li><button type="button" className="pk-scheduler-more" aria-label={labels.viewAll(formatDay(day, true), items.length, locale)} onClick={() => openDay(day)}>{labels.more(items.length - limit, locale)}<ChevronRightIcon aria-hidden="true" /></button></li>}</ul> : <p className="pk-scheduler-empty">{labels.emptyDay}</p>}
         {onChange && view === "day" && <Button variant="ghost" onClick={event => { lastOpener.current = event.currentTarget; create(day); }}>{labels.addOn(formatDay(day))}</Button>}
       </section>; })}
       </div>

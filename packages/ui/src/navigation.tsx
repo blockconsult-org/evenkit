@@ -87,7 +87,7 @@ export const Collapsible = forwardRef<ComponentRef<typeof CollapsiblePrimitive.R
 });
 export type CollapsibleTriggerProps = ComponentPropsWithoutRef<typeof CollapsiblePrimitive.Trigger>;
 export const CollapsibleTrigger = forwardRef<ComponentRef<typeof CollapsiblePrimitive.Trigger>, CollapsibleTriggerProps>(function CollapsibleTrigger({ className, children, asChild, ...props }, ref) {
-  return <CollapsiblePrimitive.Trigger {...props} asChild={asChild} ref={ref} className={classes("pk-collapsible-trigger", className)}>{asChild ? children : <><span>{children}</span><ChevronDownIcon size="sm" className="pk-collapsible-chevron" /></>}</CollapsiblePrimitive.Trigger>;
+  return <CollapsiblePrimitive.Trigger dir={asChild ? undefined : "auto"} {...props} asChild={asChild} ref={ref} className={classes("pk-collapsible-trigger", className)}>{asChild ? children : <><span>{children}</span><ChevronDownIcon size="sm" className="pk-collapsible-chevron" /></>}</CollapsiblePrimitive.Trigger>;
 });
 export type CollapsibleContentProps = ComponentPropsWithoutRef<typeof CollapsiblePrimitive.Content>;
 export const CollapsibleContent = forwardRef<ComponentRef<typeof CollapsiblePrimitive.Content>, CollapsibleContentProps>(function CollapsibleContent({ className, ...props }, ref) {

@@ -34,6 +34,16 @@ describe("website localization", () => {
     expect(html).toContain("Host excerpt");
   });
 
+  it("omits unavailable filter and billing actions for empty data", () => {
+    const html = renderToStaticMarkup(createElement(Fragment, null,
+      createElement(ResourceIndex, { title: "Library", resources: [], labels: { count: n => `${n} Beiträge` } }),
+      createElement(PricingComparison, { title: "Plans", plans: [], features: [], onChoose: async () => undefined, labels: { empty: "Keine Angebote" } })));
+    expect(html).toContain("0 Beiträge");
+    expect(html).toContain("Keine Angebote");
+    expect(html).not.toContain("<input");
+    expect(html).not.toContain("<button");
+  });
+
   it("preserves native direction for content-only sections without a provider", () => {
     const html = renderToStaticMarkup(createElement("section", { dir: "rtl" }, createElement(Fragment, null,
       createElement(LogoStrip, { label: "Host organizations", logos: [{ id: "one", name: "Host company" }] }),

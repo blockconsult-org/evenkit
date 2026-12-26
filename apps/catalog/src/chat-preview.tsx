@@ -123,7 +123,8 @@ export function ChatPreview() {
 
   const chat: ChatPanelProps = {
     title: "Project assistant",
-    description: "A place to work through your next project.",
+    description: active.title,
+    labels: { emptyTitle: "Plan your next project", emptyDescription: "Choose a prompt to edit it or write your own message." },
     conversations,
     activeConversationId: activeId,
     messages: active.messages,
@@ -147,7 +148,7 @@ export function ChatPreview() {
   return (
     <div className="chat-workbench">
       <div className="chat-preview-intro">
-        <div><h3>Embedded and floating chat</h3><p>Try either presentation with the same conversation and draft. Expand the floating assistant to browse conversations alongside your messages.</p></div>
+        <div><h3>Project conversations</h3><p>Start a draft, then switch views to continue the same chat.</p></div>
         <SelectField label="Response preview" options={responseOptions} value={response} onValueChange={setResponse} disabled={status === "submitted" || status === "streaming"} />
       </div>
       <Tabs defaultValue="embedded" onValueChange={() => setOpen(false)} className="chat-preview-presentations">
@@ -155,7 +156,6 @@ export function ChatPreview() {
         <TabsContent value="embedded"><ChatPanel {...chat} className="chat-preview-panel" /></TabsContent>
         <TabsContent value="floating"><p className="chat-preview-floating-note">Open the assistant from the corner of the page. Your conversation and draft carry between both presentations.</p><ChatWidget {...chat} open={open} onOpenChange={setOpen} launcherLabel="Open assistant" /></TabsContent>
       </Tabs>
-      <p className="catalog-caption">This demo uses sample replies. Your project connects the assistant to its AI service and decides where conversations are saved.</p>
     </div>
   );
 }

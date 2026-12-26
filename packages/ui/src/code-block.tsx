@@ -41,7 +41,7 @@ export function CodeBlock({ code, language, labels: customLabels, className, dir
         <span>{labels.copying}</span><span>{labels.copied}</span><span>{labels.copyFailed}</span>
       </span>
       <TooltipProvider><Tooltip><TooltipTrigger asChild>
-        <CopyAction text={code} size="xs" variant="ghost" shape="icon" aria-label={labels.copy}
+        <CopyAction text={code} size="sm" variant="ghost" shape="icon" aria-label={labels.copy}
           copyingMessage={labels.copying} copiedMessage={labels.copied} errorMessage={labels.copyFailed}>{null}</CopyAction>
       </TooltipTrigger><TooltipContent>{labels.copy}</TooltipContent></Tooltip></TooltipProvider>
     </div>

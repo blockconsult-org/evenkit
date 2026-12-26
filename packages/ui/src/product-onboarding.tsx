@@ -43,7 +43,7 @@ const defaults: ProductOnboardingMessages = {
   completedTitle: "Setup complete", continueDescription: "Continue with the next unfinished step.",
   tourTitle: "Workspace tour", tourDescription: "See the main areas of your workspace.", tourCompleted: "Tour complete. You can take it again any time.",
   resumeAt: title => `Continue at: ${title}`,
-  help: (title, locale = "en-US") => `Help with ${title.toLocaleLowerCase(locale)}`, progress: (complete, total, locale = "en-US") => `${complete.toLocaleString(locale)} of ${total.toLocaleString(locale)} steps complete`,
+  help: (title, locale = "en-US") => `How to ${title.toLocaleLowerCase(locale)}`, progress: (complete, total, locale = "en-US") => `${complete.toLocaleString(locale)} of ${total.toLocaleString(locale)} steps complete`,
 };
 
 export interface ContextualHelpProps extends Omit<ComponentPropsWithoutRef<"details">, "title"> { label: string; children: ReactNode }
@@ -122,7 +122,6 @@ function OnboardingSession({ contextKey, items, tourSteps = [], storageKey, init
   const canResumeTour = progress.tourStepId !== tourSteps[0]?.id && !!currentTourStep;
   const nextItem = items.find(item => !complete(item) && !item.disabled);
   const activeId = pending ?? nextItem?.id;
-  const percentage = items.length ? Math.round(completed / items.length * 100) : 0;
   async function run(item: SetupChecklistItem) {
     if (request.current || item.disabled || complete(item)) return;
     const controller = new AbortController(); request.current = controller;
@@ -147,7 +146,13 @@ function OnboardingSession({ contextKey, items, tourSteps = [], storageKey, init
   if (progress.dismissed) return <section {...props} dir={props.dir ?? dir} className={classes("pk-product-onboarding", className)}><Button ref={showButton} variant="outline" onClick={() => { update({ dismissed: false }); requestAnimationFrame(() => heading.current?.focus()); }}>{text.show}</Button></section>;
   return <section {...props} dir={props.dir ?? dir} className={classes("pk-product-onboarding", className)} aria-labelledby={`${id}-title`}>
     <div className="pk-onboarding-summary" data-complete={allComplete || undefined}><header className="pk-onboarding-header"><div>{allComplete ? <span className="pk-onboarding-complete-symbol" aria-hidden="true"><CheckIcon /></span> : null}<h2 id={`${id}-title`} ref={heading} tabIndex={-1}>{allComplete ? text.completedTitle : text.title}</h2><p>{allComplete ? text.saved : completed > 0 ? text.continueDescription : text.description}</p></div><Button className="pk-onboarding-dismiss" variant="ghost" size="sm" startIcon={<XIcon />} aria-label={text.dismiss} title={text.dismiss} disabled={pending !== null} onClick={() => { update({ dismissed: true }); requestAnimationFrame(() => showButton.current?.focus()); }}>{text.dismiss}</Button></header>
-    <div className="pk-onboarding-progress"><div className="pk-onboarding-progress-label"><span role="status">{text.progress(completed, items.length, locale)}</span><span className="pk-onboarding-progress-percent" aria-hidden="true">{new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(percentage / 100)}</span></div><progress aria-label={text.title} max={Math.max(1, items.length)} value={completed} />{nextItem ? <p className="pk-onboarding-next"><span>{text.nextStep}</span><strong>{nextItem.title}</strong></p> : null}</div></div>
+    <div className="pk-onboarding-progress">
+      <div className="pk-onboarding-progress-label">
+        <span role="status">{text.progress(completed, items.length, locale)}</span>
+        {nextItem ? <p className="pk-onboarding-next"><span>{text.nextStep}</span><strong>{nextItem.title}</strong></p> : null}
+      </div>
+      <progress aria-label={text.title} max={Math.max(1, items.length)} value={completed} />
+    </div></div>
     {storageError ? <ActionMessage tone="warning">{text.storageError}</ActionMessage> : null}
     <ol className="pk-setup-checklist">{items.map((item, index) => <li key={item.id} data-complete={complete(item) || undefined} data-state={complete(item) ? "complete" : pending === item.id ? "pending" : activeId === item.id ? "current" : "upcoming"} aria-busy={pending === item.id || undefined}>
       <span className="pk-setup-marker" aria-hidden="true">{complete(item) ? <CheckIcon size="sm" /> : pending === item.id ? <Spinner size="sm" aria-hidden="true" /> : (index + 1).toLocaleString(locale)}</span>

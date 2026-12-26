@@ -1,11 +1,12 @@
 import { useState, type MouseEvent } from "react";
 import {
-  ActionMessage, AdminShell, Badge, Button, DataTable, FolderIcon, LayoutDashboardIcon,
+  ActionMessage, AdminShell, Badge, Button, DataTable, FolderIcon, FormattedDate, LayoutDashboardIcon,
   SettingsIcon, UserIcon, UsersIcon, type AdminLinkProps, type AdminNavGroup, type AdminSidebarState
 } from "@evenkit/ui";
 import { getProjectId, projectColumns, projects } from "./project-data";
 
 const owners = [...new Set(projects.map((project) => project.owner))];
+const awaitingReview = projects.filter(project => project.status === "Review");
 const navigation: readonly AdminNavGroup[] = [
   { label: "Workspace", items: [
     { id: "overview", label: "Overview", href: "#admin-overview", icon: <LayoutDashboardIcon /> },
@@ -50,13 +51,14 @@ export function ShellPreview() {
         renderLink={renderLink}
       >
         {activeId === "overview" && <div className="catalog-shell-page">
-          <div><h3>Workspace overview</h3><p className="catalog-caption">A small operations workspace using shared navigation and controls.</p></div>
-          <div className="catalog-summary-grid">
-            <div><span>Projects</span><strong>{projects.length}</strong></div>
-            <div><span>Active</span><strong>{projects.filter((project) => project.status === "Active").length}</strong></div>
-            <div><span>Needs review</span><strong>{projects.filter((project) => project.status === "Review").length}</strong></div>
+          <div><h3>Workspace overview</h3><p className="catalog-caption">{awaitingReview.length} of {projects.length} projects need review before the next release.</p></div>
+          <div className="catalog-recent-projects">
+            <h4>Awaiting review</h4>
+            {awaitingReview.map(project => <div key={project.id}>
+              <span><strong>{project.name}</strong><small>{project.owner}</small></span>
+              <span className="catalog-caption">Updated <FormattedDate value={project.updated} /></span>
+            </div>)}
           </div>
-          <div className="catalog-recent-projects"><h4>Recently updated</h4>{projects.slice(0, 3).map((project) => <div key={project.id}><span><strong>{project.name}</strong><small>{project.owner}</small></span><Badge tone={project.status === "Active" ? "success" : project.status === "Review" ? "warning" : "neutral"}>{project.status}</Badge></div>)}</div>
         </div>}
         {activeId === "projects" && <div className="catalog-shell-page"><div><h3>Workspace projects</h3><p className="catalog-caption">Search, sort, and page through the same fictional records.</p></div><DataTable columns={projectColumns} data={projects} getRowId={getProjectId} caption="Workspace projects" searchLabel="Search workspace projects" initialPageSize={5} pageSizeOptions={[5, 10]} /></div>}
         {activeId === "team" && <div className="catalog-shell-page"><div><h3>Workspace team</h3><p className="catalog-caption">Owners shown in the fictional project records.</p></div><ul className="catalog-team-list" role="list">{owners.map((owner) => <li key={owner}><UserIcon /><span><strong>{owner}</strong><small>{projects.filter((project) => project.owner === owner).length} projects</small></span></li>)}</ul></div>}

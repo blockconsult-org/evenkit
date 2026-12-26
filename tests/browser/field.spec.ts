@@ -31,6 +31,10 @@ test("input adornments preserve identity and focus, and field states fit narrow 
   await expect(email).toHaveAccessibleName("Contact email");
   await email.focus();
   await expect(email).toBeFocused();
+  const invalidEmail = page.getByRole("textbox", { name: "Email address", exact: true });
+  await expect(invalidEmail).toHaveAttribute("aria-invalid", "true");
+  await invalidEmail.fill("studio@example.com");
+  await expect(invalidEmail).not.toHaveAttribute("aria-invalid", "true");
 
   const sizes = [["Small field", 32], ["Medium field", 40], ["Large field", 48]] as const;
   for (const [label, height] of sizes) {

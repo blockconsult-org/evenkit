@@ -10,6 +10,8 @@ export interface ChartSeries {
 export interface ChartDatum {
   id: string;
   label: string;
+  /** Optional compact axis label. The inspector and data table always use label. */
+  shortLabel?: string;
   /** Zero is a measurement. Null, undefined and nonfinite numbers are missing. */
   values: Readonly<Record<string, number | null | undefined>>;
 }
@@ -64,6 +66,6 @@ export const chartLabels: ChartMessages = {
   category: "Category",
   chartLabel: title => `${title}: chart`,
   tableLabel: title => `${title}: data table`,
-  tableCaption: (title, unit) => `${title} (${unit})`,
-  seriesHeading: (label, unit) => `${label} (${unit})`,
+  tableCaption: (title, unit) => unit ? `${title} (${unit})` : title,
+  seriesHeading: (label, unit) => unit ? `${label} (${unit})` : label,
 };

@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
-import { ArrowRightIcon, FileTextIcon, ButtonLink, Container, Heading, Image, LeafIcon, NavbarBrand, PencilIcon, Prose, Stack } from "@evenkit/ui";
+import { useId, useState, type ReactNode } from "react";
+import { Button, ButtonLink, Container, CopyAction, Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger, FileTextIcon, Heading, Image, LeafIcon, NavbarBrand, PencilIcon, Prose, Stack, TextareaField } from "@evenkit/ui";
 import { WebsiteFooter, WebsiteHeader } from "./site-shell";
 import { Hero } from "./hero";
 import { AlternatingSections, FeatureSection } from "./feature-sections";
@@ -47,8 +47,8 @@ const specimenDrawing = `<defs>
 <g fill="#52525b" font-family="monospace" font-size="16"><text x="62" y="88">PAPER OBSERVATORY</text><text x="62" y="116" font-size="12">IMAGINED BOTANICAL STUDY</text><text x="112" y="140">A</text><text x="580" y="382">B</text></g>`;
 const specimenSource = (detail: boolean) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${detail ? "180 140 360 270" : "0 0 720 540"}">${specimenDrawing}</svg>`)}`;
 
-export function SpecimenMedia({ caption = "An imagined botanical study. Original demo artwork.", detail = false }: { caption?: string; detail?: boolean }) {
-  return <figure className="pk-website-specimen"><Image src={specimenSource(detail)} alt={detail ? "Detail of the leaf shapes and fine veins in an imaginary fern drawing" : "Two finely drawn fronds of an imaginary fern on a gridded specimen sheet"} aspectRatio={4 / 3} /><figcaption><span className="pk-website-specimen-label">{detail ? "Detail B" : "Study A"}</span>{caption}</figcaption></figure>;
+export function SpecimenMedia({ caption = "Two fronds of an imaginary fern, drawn in ink.", detail = false }: { caption?: string; detail?: boolean }) {
+  return <figure className="pk-website-specimen"><Image src={specimenSource(detail)} alt={detail ? "Detail of the leaf shapes and fine veins in an imaginary fern drawing" : "Two finely drawn fronds of an imaginary fern on a gridded specimen sheet"} aspectRatio={4 / 3} /><figcaption><span className="pk-website-specimen-label">{detail ? "Detail B" : "Study A"}</span><bdi>{caption}</bdi></figcaption></figure>;
 }
 
 function StudioBrand() {
@@ -59,11 +59,11 @@ export function HeroesExample({ headingAs = "h1", longContent = false, dir = "lt
   const id = useExampleId();
   const next = headingAs === "h1" ? "h2" : headingAs === "h2" ? "h3" : "h4";
   return <div className="pk-website-demo" dir={dir}>
-    <Hero headingAs={headingAs} eyebrow="Paper Observatory · fictional example" title={longContent ? "Ein Notizbuch für Beobachtungen, gemeinsame Zeichenstunden und ausführliche Beschreibungen" : "A place for field notes"}
-      description={<p>Draw an imagined specimen, describe its shape, and keep your observations together.</p>}
-      actions={<ButtonLink href={`#${id}-media`}>View the specimen sheet <ArrowRightIcon className="pk-website-demo-arrow" /></ButtonLink>} />
-    <Hero id={`${id}-media`} tabIndex={-1} headingAs={next} variant="media" eyebrow="Drawing workshop" title="Drawing and observation"
-      description={<p>This fictional workshop pairs a drawing prompt with room for notes. Bring your own subject and materials.</p>}
+    <Hero headingAs={headingAs} eyebrow="Paper Observatory" title={longContent ? "Ein Notizbuch für Beobachtungen, gemeinsame Zeichenstunden und ausführliche Beschreibungen" : "A place for field notes"}
+      description={<p>Start a field notebook with a pencil, a blank page and a drawing prompt from our fictional studio.</p>}
+      actions={<ButtonLink href={`#${id}-media`}>View the specimen sheet</ButtonLink>} />
+    <Hero id={`${id}-media`} tabIndex={-1} headingAs={next} variant="media" eyebrow="Drawing exercise" title="Follow the curve of a fern"
+      description={<p>Trace the bend of each stem with your eye. Sketch it in a single stroke, then mark where the leaves branch off.</p>}
       media={<SpecimenMedia />} />
   </div>;
 }
@@ -75,8 +75,11 @@ export function FeaturesExample({ headingAs = "h2", longContent = false, dir = "
     { id: "notes", title: "A shared notebook", description: <p>Place related drawings together and add a short description.</p>, icon: <FileTextIcon /> },
   ];
   return <div className="pk-website-demo" dir={dir}>
-    <FeatureSection headingAs={headingAs} title="Inside the fictional studio" description={<p>A drawing prompt, a blank page, and something to notice.</p>} items={items} />
-    <FeatureSection headingAs={headingAs} title="Choose a starting point" presentation="list" items={items.slice(0, 2)} />
+    <FeatureSection headingAs={headingAs} title="Inside the fictional studio" items={items} />
+    <FeatureSection headingAs={headingAs} title="Choose a starting point" presentation="list" items={[
+      { id: "memory", title: "From memory", description: <p>Think of a leaf you know well. Draw its outline before looking up a reference.</p> },
+      { id: "specimen", title: "From a specimen", description: <p>Lay a leaf on the page. Follow its edge with a pencil and add the veins by eye.</p> },
+    ]} />
     <AlternatingSections headingAs={headingAs} title="From a sketch to a page" items={[
       { id: "sketch", title: "Make room for a drawing", description: <p>Keep the outline simple. Leave space beside it for words.</p>, media: <SpecimenMedia /> },
       { id: "annotate", title: "Add the details you noticed", description: <p>A caption can name the subject, describe a texture, or record an unanswered question.</p>, media: <SpecimenMedia detail caption="A closer look at the imagined leaf structure." /> },
@@ -85,51 +88,63 @@ export function FeaturesExample({ headingAs = "h2", longContent = false, dir = "
 }
 
 export function CtaExample({ headingAs = "h2", longContent = false, dir = "ltr" }: ExampleOptions) {
-  const id = useExampleId();
+  const [draft, setDraft] = useState("I’d like to draw a fern. Could we spend part of the session on the shape of the leaves?");
   return <div className="pk-website-demo" dir={dir}>
-    <CallToAction headingAs={headingAs} title="Plan a drawing session" description={<p>Describe the subject you would like to explore in this fictional studio.</p>}
-      primaryAction={<ButtonLink href={`#${id}`}>{longContent ? "Eine ausführliche Anfrage für eine gemeinsame Zeichenstunde vorbereiten" : "Prepare an inquiry"}<ArrowRightIcon className="pk-website-demo-arrow" /></ButtonLink>}
-      secondaryAction={<a className="pk-website-link" href={`#${id}`}>Read the session note</a>} />
-    <Container width="reading"><p className="pk-website-demo-note" id={id} tabIndex={-1}>Demo destination: a real site would link this action to its inquiry page or booking flow.</p></Container>
+    <CallToAction headingAs={headingAs} title="Plan a drawing session" description={<p>Draft a note to the fictional studio about what you’d like to draw and where you need help.</p>}
+      primaryAction={<Dialog>
+        <DialogTrigger asChild><Button>{longContent ? "Eine ausführliche Anfrage für eine gemeinsame Zeichenstunde vorbereiten" : "Prepare an inquiry"}</Button></DialogTrigger>
+        <DialogContent dir={dir}>
+          <DialogTitle>Prepare an inquiry</DialogTitle>
+          <DialogDescription>Edit the example and copy it to your notes. Nothing is sent to the studio.</DialogDescription>
+          <TextareaField label="Inquiry draft" dir="auto" rows={5} value={draft} onChange={event => setDraft(event.currentTarget.value)} />
+          <CopyAction text={draft} dir={dir} disabled={!draft.trim()}>Copy inquiry</CopyAction>
+        </DialogContent>
+      </Dialog>}
+      secondaryAction={<details className="pk-website-demo-note"><summary>Read the session note</summary><p>Bring a pencil, a notebook and a leaf. We’ll start with a five-minute sketch and spend the rest of the session comparing drawings.</p></details>} />
   </div>;
 }
 
 export function FaqExample({ headingAs = "h2", longContent = false, dir = "ltr" }: ExampleOptions) {
-  return <FaqSection headingAs={headingAs} dir={dir} title="Questions about this example" description={<p>A few notes on the imagined studio, materials, and how this demo works.</p>} items={[
+  return <FaqSection headingAs={headingAs} dir={dir} title="Questions about this example" items={[
     { id: "fictional", question: "Is this a real studio?", answer: <p>{fictionalNotice}</p> },
-    { id: "materials", question: longContent ? "Welche Materialien und zusätzlichen Informationen können für eine ausführliche gemeinsame Zeichenstunde mitgebracht werden?" : "What should I bring?", answer: <p>For this imagined session, a notebook and a pencil are enough. Replace this answer with your own service details.</p> },
-    { id: "inquiry", question: "Does the preview send an inquiry?", answer: <p>The catalog simulates a response locally. Applications supply their own submission handler.</p> },
+    { id: "materials", question: longContent ? "Welche Materialien und zusätzlichen Informationen können für eine ausführliche gemeinsame Zeichenstunde mitgebracht werden?" : "What should I bring?", answer: <p>For this imagined session, bring a notebook and a pencil. You can draw a leaf of your own or use the specimen sheet.</p> },
+    { id: "inquiry", question: "Does the preview send an inquiry?", answer: <p>No. The form shows a sample response in your browser. Your message stays on this page.</p> },
   ]} />;
 }
 
 export function FormsExample({ onContact, onNewsletter, headingAs = "h2", longContent = false, dir = "ltr" }: ExampleOptions & ExampleHandlers) {
   return <div className="pk-website-demo pk-website-demo-forms" dir={dir}>
-    <ContactForm heading="Contact the fictional studio" headingAs={headingAs} description={<><p>Have a subject in mind? Describe what you would like to draw, or share a question about the sample workshop.</p><p className="pk-website-demo-contact-note"><FileTextIcon aria-hidden="true" /> This is a fictional inquiry. Use sample details to try the form.</p></>} onSubmit={onContact}
-      consent={{ label: longContent ? "Ich habe den Hinweis zu diesem fiktiven Beispiel gelesen und möchte meine Anfrage in dieser Vorschau absenden." : "I have read the fictional inquiry note.", required: true, errorMessage: "Read and accept the fictional inquiry note.", hint: "This checkbox is a sample requirement, not a production consent policy." }} />
-    <NewsletterForm heading="Fictional field notes" headingAs={headingAs} description="An example newsletter about drawing and observation." onSubmit={onNewsletter}
-      consent={{ label: "I would like to receive the fictional newsletter.", required: true, errorMessage: "Choose whether to receive the fictional newsletter.", hint: "Use your own consent wording and subscription policy in a real application." }} />
+    <ContactForm dir={dir} heading="Contact the fictional studio" headingAs={headingAs} description={<><p>Tell us what you’d like to draw or ask a question about the workshop.</p><p className="pk-website-demo-contact-note">Use sample contact details for this fictional inquiry.</p></>} onSubmit={onContact}
+      consent={{ label: longContent ? "Ich habe den Hinweis zu diesem fiktiven Beispiel gelesen und möchte meine Anfrage in dieser Vorschau absenden." : "I have read the fictional inquiry note.", required: true, errorMessage: "Read and accept the fictional inquiry note." }} />
+    <NewsletterForm dir={dir} heading="Fictional field notes" headingAs={headingAs} description="A monthly drawing prompt and a page from the studio notebook." onSubmit={onNewsletter}
+      consent={{ label: "I would like to receive the fictional newsletter.", required: true, errorMessage: "Choose whether to receive the fictional newsletter." }} />
   </div>;
 }
 
-function DemoFooter({ target, headingAs = "h2" }: { target: string; headingAs?: "h2" | "h3" | "h4" }) {
+function DemoFooter({ target, studio, headingAs = "h2" }: { target: string; studio: string; headingAs?: "h2" | "h3" | "h4" }) {
   return <WebsiteFooter brand={<StudioBrand />} headingAs={headingAs} description={<p>A fictional studio for drawing, observation and shared notebooks.</p>}
     groups={[
-      { id: "visit", label: "Explore the example", links: [{ id: "notes", label: "Field notes", href: `#${target}` }, { id: "session", label: "Drawing sessions", href: `#${target}` }] },
-      { id: "notebook", label: "The notebook", links: [{ id: "specimens", label: "Specimen studies", href: `#${target}` }, { id: "about", label: "About the studio", href: `#${target}` }] },
+      { id: "visit", label: "Explore the example", links: [{ id: "notes", label: "Field notes", href: `#${target}` }, { id: "about", label: "The studio", href: `#${studio}` }] },
     ]}
-    contact={<p className="pk-website-demo-contact">Sample contact<br />hello@paper-observatory.invalid</p>}
-    legal={<details><summary>Demo privacy note</summary><p>This fictional example supplies no legal terms or production data policy.</p></details>}
-    locale={<span lang="de">Deutsch · Beispielinhalt</span>} note="Fictional content for editing." />;
+    contact={<p className="pk-website-demo-contact">Sample contact<br /><bdi>hello@paper-observatory.invalid</bdi></p>}
+    legal={<details><summary>Demo privacy note</summary><p>This fictional studio uses a placeholder address. Please use sample details in the forms.</p></details>} />;
 }
 
 export function ShellExample({ headingAs = "h1", longContent = false, dir = "ltr", embedded = false }: ExampleOptions & { embedded?: boolean }) {
   const id = useExampleId();
   const Main = embedded ? "div" : "main";
+  const subheading = headingAs === "h1" ? "h2" : headingAs === "h2" ? "h3" : "h4";
   return <div className="pk-website-demo" dir={dir}>
     <WebsiteHeader contentId={id} dir={dir} navLabel="Fictional studio navigation" brand={<NavbarBrand href={`#${id}`}><StudioBrand /></NavbarBrand>}
-      items={[{ id: "notes", label: longContent ? "Beobachtungen und ausführliche Feldnotizen" : "Field notes", href: `#${id}` }, { id: "studio", label: "The studio", href: `#${id}` }]} />
-    <Main id={id} tabIndex={-1}><Hero headingAs={headingAs} title="Paper Observatory" variant="media" eyebrow="Fictional studio" description={<p>A place for drawing prompts, imagined specimens and the notes you make along the way.</p>} media={<SpecimenMedia />} /></Main>
-    <DemoFooter target={id} headingAs={headingAs === "h1" ? "h2" : headingAs === "h2" ? "h3" : "h4"} />
+      items={[{ id: "notes", label: longContent ? "Beobachtungen und ausführliche Feldnotizen" : "Field notes", href: `#${id}` }, { id: "studio", label: "The studio", href: `#${id}-studio` }]} />
+    <Main id={id} tabIndex={-1}>
+      <Hero headingAs={headingAs} title="Field notes" variant="media" description={<p>Draw the two fronds side by side. Where do their stems begin to bend in different directions?</p>} media={<SpecimenMedia />} />
+      <Container className="pk-website-demo-studio">
+        <Heading id={`${id}-studio`} tabIndex={-1} as={subheading} size="3">The studio</Heading>
+        <Prose><p>Paper Observatory is a fictional drawing studio. Each week, the group studies one specimen and adds sketches to a shared notebook.</p></Prose>
+      </Container>
+    </Main>
+    <DemoFooter target={id} studio={`${id}-studio`} headingAs={subheading} />
   </div>;
 }
 
@@ -142,23 +157,23 @@ export function WebsiteExample({ onContact, onNewsletter, dir = "ltr" }: Example
       contact={{ label: "Make an inquiry", href: `#${id}-contact` }} />
     <main id={`${id}-main`} tabIndex={-1}>
       <Hero title="A place for field notes" variant="media" eyebrow="Fictional studio example" description={<p>Draw an imagined specimen, describe its shape, and keep your observations together.</p>} media={<SpecimenMedia />}
-        actions={<ButtonLink href={`#${id}-work`}>Explore the studio<ArrowRightIcon className="pk-website-demo-arrow" /></ButtonLink>} />
+        actions={<ButtonLink href={`#${id}-work`}>Explore the studio</ButtonLink>} />
       <div id={`${id}-work`} tabIndex={-1}><FeaturesExample dir={dir} /></div>
       <CallToAction title="Plan a drawing session" primaryAction={<ButtonLink href={`#${id}-contact`}>Prepare an inquiry</ButtonLink>} />
       <div id={`${id}-faq`} tabIndex={-1}><FaqExample dir={dir} /></div>
       <div id={`${id}-contact`} tabIndex={-1}><FormsExample onContact={onContact} onNewsletter={onNewsletter} dir={dir} /></div>
     </main>
-    <DemoFooter target={`${id}-main`} />
+    <DemoFooter target={`${id}-main`} studio={`${id}-work`} />
   </div>;
 }
 
-export function ArticleExample({ headingAs = "h1", longContent = false }: ExampleOptions) {
+export function ArticleExample({ headingAs = "h1", longContent = false, dir }: ExampleOptions) {
   const observation: ReactNode = <><p>Choose an imagined plant and draw the outline. Describe what you can see before giving it a name.</p><ul><li>Leave room around the sketch for annotations.</li><li>Record a question to return to later.</li></ul></>;
-  return <ArticleLayout headingAs={headingAs} title={longContent ? "Ein Feldnotizbuch für ausführliche Beobachtungen, Zeichnungen und gemeinsame Anmerkungen führen" : "Keeping a field notebook"}
-    introduction={<p>A short guide from the fictional Paper Observatory notebook.</p>}
-    metadata={<><span>Paper Observatory editorial example</span><time dateTime="2026-10-25">25 October 2026</time><span>Fictional field guide</span></>}
+  return <ArticleLayout headingAs={headingAs} {...(dir ? { dir } : {})} title={longContent ? "Ein Feldnotizbuch für ausführliche Beobachtungen, Zeichnungen und gemeinsame Anmerkungen führen" : "Keeping a field notebook"}
+    introduction={<p>A fern sketch records the shape of a leaf. A few words beside it can capture what surprised you.</p>}
+    metadata={<><span>Paper Observatory</span><time dir="auto" dateTime="2026-10-25">25 October 2026</time></>}
     media={<SpecimenMedia />} sections={[
       { id: "observation", title: "Start with an observation", content: observation },
-      { id: "specimen", title: "Describe the specimen", content: <><p>A small record can keep a sketch and its caption together. This is sample data for the fictional notebook.</p><ArticleCode label="Notebook example (JSON)">{'{\n  "specimen": "Imaginary fern",\n  "note": "A long annotation stays within the code region so that the surrounding article continues to fit a narrow screen."\n}'}</ArticleCode><p>Store the record as plain text and describe each drawing in its caption.</p></> },
+      { id: "specimen", title: "Describe the specimen", content: <><p>Begin with a detail that distinguishes the two fronds. If you keep a digital notebook, pair the specimen name with your note.</p><ArticleCode label="Notebook example (JSON)">{'{\n  "specimen": "Imaginary fern",\n  "note": "The shorter frond has wider gaps between its leaves."\n}'}</ArticleCode><p>Keep this record alongside the sketch so you can check your observation later.</p></> },
     ]} related={<Stack gap="3"><Heading as={headingAs === "h1" ? "h2" : headingAs === "h2" ? "h3" : "h4"} size="4">Continue in your notebook</Heading><Prose><p>Write a caption for a second drawing and compare the shapes.</p></Prose></Stack>} />;
 }

@@ -3,11 +3,12 @@ import { expect, test } from "@playwright/test";
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a2ioAAAAASUVORK5CYII=", "base64");
 
 test("profile block keeps drafts and translates retained failures and save feedback", async ({ page }) => {
-  await page.clock.install();
+  await page.clock.install({ time: new Date("2026-10-25T08:00:00Z") });
   await page.goto("/#localization");
   const example = page.getByRole("region", { name: "Localized registry examples", exact: true });
   const block = example.getByRole("region", { name: "Localized profile block", exact: true });
   await block.getByRole("textbox", { name: "Vollständiger Name", exact: true }).fill("Saved host name");
+  await page.clock.pauseAt(new Date("2026-10-25T09:00:00Z"));
   await block.getByRole("button", { name: "Profil speichern", exact: true }).click();
   await example.getByRole("button", { name: "العربية", exact: true }).click();
   await expect(block.getByText("جارٍ حفظ الملف…", { exact: true })).toBeVisible();

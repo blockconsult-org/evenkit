@@ -5,8 +5,7 @@ import { Button } from "./button.js";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./dialog.js";
 import { ActionMessage, Badge } from "./feedback.js";
 import { SearchField } from "./form-controls.js";
-import { IconButton } from "./icon-button.js";
-import { LockIcon, RotateCcwIcon, SlidersHorizontalIcon } from "./icons.js";
+import { LockIcon, RotateCcwIcon } from "./icons.js";
 import { LocaleDirectionProvider, useComponentLabels, useLocale, useLocaleDirection, useLocaleFormatters } from "./localization.js";
 import { Checkbox, CheckboxGroup } from "./selection-controls.js";
 import type { TeamActionContext, TeamActionResult } from "./team-admin-types.js";
@@ -123,7 +122,14 @@ function RoleEditorPanel({ role, capabilities, contextKey, onSave, readOnlyReaso
   const resultMessage = action.result ? <ActionMessage tone={action.result.status === "success" ? "success" : action.result.status === "error" ? "error" : "warning"} heading={action.result.status === "success" ? labels.savedHeading : action.result.status === "denied" ? labels.deniedHeading : action.result.status === "stale" ? labels.staleHeading : labels.failedHeading}>{action.result.message ?? labels.saved}</ActionMessage> : null;
 
   return <section dir={dir ?? direction} className="pk-role-editor" aria-labelledby={headingId}>
-    <header className="pk-role-heading"><span className="pk-role-mark" aria-hidden="true"><SlidersHorizontalIcon size="lg" animation="static" /></span><div className="pk-role-heading-copy"><p className="pk-role-eyebrow">{labels.eyebrow}</p><h2 id={headingId} ref={heading} tabIndex={-1}>{role.label}</h2>{role.description ? <p>{role.description}</p> : null}</div><Badge tone="neutral">{labels.selected(formatNumber(draft.length))}</Badge></header>
+    <header className="pk-role-heading">
+      <div className="pk-role-heading-copy">
+        <p className="pk-role-eyebrow">{labels.eyebrow}</p>
+        <h2 id={headingId} ref={heading} tabIndex={-1}>{role.label}</h2>
+        {role.description ? <p>{role.description}</p> : null}
+      </div>
+      <Badge tone="neutral">{labels.selected(formatNumber(draft.length - unknown.length))}</Badge>
+    </header>
     {readOnlyReason || deniedReason ? <ActionMessage tone={deniedReason ? "warning" : "info"} heading={deniedReason ? labels.unavailable : labels.readOnly}>{deniedReason ?? readOnlyReason}</ActionMessage> : null}
     {note ? <ActionMessage tone={uncertain ? "warning" : "info"}>{labels[note]}</ActionMessage> : null}
     <div className="pk-role-search"><SearchField ref={search} label={labels.search} value={query} onValueChange={setQuery} /></div>
@@ -131,13 +137,13 @@ function RoleEditorPanel({ role, capabilities, contextKey, onSave, readOnlyReaso
       const items = filtered.filter(capability => (capability.group ?? null) === group);
       return <CheckboxGroup key={group === null ? "ungrouped" : `group:${group}`} label={<span className="pk-role-group-heading"><span>{group ?? labels.capabilities}</span><span className="pk-role-group-count" aria-hidden="true">{labels.groupCount(formatNumber(items.filter(capability => draft.includes(capability.id)).length), formatNumber(items.length))}</span></span>} disabled={blocked || action.pending}>{items.map(capability => <div className="pk-role-capability-row" key={capability.id} data-checked={draft.includes(capability.id) || undefined} data-locked={Boolean(capability.disabledReason) || undefined}><Checkbox label={capability.label} hint={capability.disabledReason ? `${capability.description ? `${capability.description} ` : ""}${capability.disabledReason}` : capability.description} checked={draft.includes(capability.id)} disabled={blocked || action.pending || Boolean(capability.disabledReason)} onCheckedChange={checked => change(capability.id, checked === true)} />{capability.disabledReason ? <span className="pk-role-capability-lock" aria-hidden="true"><LockIcon size="sm" animation="static" /></span> : null}</div>)}</CheckboxGroup>;
     })}</div>
-    {filtered.length === 0 ? <p className="pk-role-note">{labels.empty}</p> : null}
+    {filtered.length === 0 ? <p role="status" className="pk-role-note">{labels.empty}</p> : null}
     {unknown.length ? <ActionMessage tone="warning" heading={labels.unknownHeading}><p>{labels.unknownDescription}</p><ul className="pk-role-unknown">{unknown.map(id => <li key={id}><code>{id}</code></li>)}</ul></ActionMessage> : null}
     {!confirm ? resultMessage : null}
     <footer className="pk-role-footer"><div className="pk-role-change-summary" role="status"><strong>{dirty ? labels.unsaved(added.length + removed.length, formatNumber(added.length + removed.length)) : labels.clean}</strong><span>{dirty ? labels.changes(formatNumber(added.length), formatNumber(removed.length)) : labels.reviewHint}</span></div><div className="pk-role-actions">
       <Button ref={review} disabled={blocked || !dirty || action.pending} onClick={() => { action.reset(); setNote(null); setConfirm(true); }}>{labels.review}</Button>
       <Button variant="outline" disabled={!dirty || action.pending} onClick={() => { setDraft(baseline); if (action.result?.status !== "denied" && action.result?.status !== "stale") action.reset(); setNote("discarded"); search.current?.focus(); }}>{labels.discard}</Button>
-      {(uncertain || action.result?.status === "stale" || action.result?.status === "denied" || deniedReason) && onReload ? <IconButton label={labels.reload} size="md" variant="outline" onClick={onReload}><RotateCcwIcon size="sm" /></IconButton> : null}
+      {(uncertain || action.result?.status === "stale" || action.result?.status === "denied" || deniedReason) && onReload ? <Button startIcon={<RotateCcwIcon size="sm" />} variant="outline" onClick={onReload}>{labels.reload}</Button> : null}
     </div></footer>
     <Dialog open={confirm} onOpenChange={open => { if (!open) close(); }}>
       <DialogContent className="pk-role-confirmation" onOpenAutoFocus={event => { event.preventDefault(); cancel.current?.focus(); }} onCloseAutoFocus={event => { event.preventDefault(); restoreFocus(); }}>

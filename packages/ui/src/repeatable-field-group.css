@@ -1,12 +1,12 @@
 .pk-repeatable { box-sizing: border-box; min-inline-size: 0; margin: 0; padding: 0; border: 0; color: var(--pk-color-fg); font-family: var(--pk-font-family-sans); font-size: var(--pk-font-size-sm); line-height: var(--pk-font-line-height-normal); }
 .pk-repeatable-legend { max-inline-size: 100%; padding: 0; font-family: var(--pk-font-family-heading); font-size: var(--pk-font-size-lg); font-weight: var(--pk-font-weight-semibold); line-height: var(--pk-font-line-height-snug); overflow-wrap: anywhere; }
 .pk-repeatable-description { margin-block: var(--pk-space-2) var(--pk-space-4); color: var(--pk-color-fg-muted); max-inline-size: var(--pk-layout-prose); overflow-wrap: anywhere; }
-.pk-repeatable-rows { display: grid; min-inline-size: 0; margin-block-start: var(--pk-space-4); }
+.pk-repeatable-rows { display: grid; min-inline-size: 0; margin-block-start: var(--pk-space-4); container: pk-repeatable-rows / inline-size; }
 .pk-repeatable-row { min-inline-size: 0; margin: 0; padding: var(--pk-space-4) 0 var(--pk-space-5); border: 0; border-block-start: var(--pk-border-width-hairline) solid var(--pk-color-border); }
 .pk-repeatable-row-label { max-inline-size: 100%; padding-inline: 0 var(--pk-space-3); font-weight: var(--pk-font-weight-medium); overflow-wrap: anywhere; }
 .pk-repeatable-row-body { display: flex; align-items: flex-start; gap: var(--pk-space-4); min-inline-size: 0; }
 .pk-repeatable-fields { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--pk-layout-form) / 2)), 1fr)); gap: var(--pk-space-4); min-inline-size: 0; }
-.pk-repeatable-remove { flex: 0 1 auto; max-inline-size: 40%; margin-block-start: var(--pk-space-6); }
+.pk-repeatable-remove { flex: 0 1 auto; max-inline-size: 40%; margin-block-start: var(--pk-space-8); }
 .pk-repeatable-row > .pk-field-error { margin-block-start: var(--pk-space-3); }
 .pk-repeatable-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--pk-space-3); margin-block-start: var(--pk-space-1); }
 .pk-repeatable-limit, .pk-repeatable-status, .pk-repeatable-empty { color: var(--pk-color-fg-muted); font-size: var(--pk-font-size-sm); overflow-wrap: anywhere; }
@@ -14,4 +14,4 @@
 .pk-repeatable-status { min-block-size: calc(var(--pk-font-size-sm) * var(--pk-font-line-height-normal)); margin-block: var(--pk-space-3) 0; }
 .pk-repeatable > .pk-field-error { margin-block-start: var(--pk-space-3); }
 .pk-repeatable:focus-visible, .pk-repeatable-row:focus-visible { outline: var(--pk-border-width-thick) solid var(--pk-color-ring); outline-offset: var(--pk-space-1); }
-@media (max-width: 639px) { .pk-repeatable-row-body { flex-direction: column; gap: var(--pk-space-2); } .pk-repeatable-fields { inline-size: 100%; } .pk-repeatable-remove { align-self: flex-end; max-inline-size: 100%; margin-block-start: 0; } }
+@container pk-repeatable-rows (max-width: 480px) { .pk-repeatable-row-body { flex-direction: column; gap: var(--pk-space-2); } .pk-repeatable-fields { inline-size: 100%; } .pk-repeatable-remove { align-self: flex-end; max-inline-size: 100%; margin-block-start: 0; } }

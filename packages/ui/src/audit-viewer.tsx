@@ -2,11 +2,11 @@
 
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { ActivityTimeline, type ActivityGroup } from "./activity-timeline.js";
+import { Button } from "./button.js";
 import { classes } from "./classes.js";
 import { ActionMessage, Badge, Spinner } from "./feedback.js";
 import { SearchField } from "./form-controls.js";
-import { IconButton } from "./icon-button.js";
-import { ChevronDownIcon, DownloadIcon, FilterXIcon, RotateCcwIcon, XIcon } from "./icons.js";
+import { ChevronDownIcon, DownloadIcon, FilterXIcon, RotateCcwIcon } from "./icons.js";
 import { LocaleDirectionProvider, useComponentLabels, useLocale, useLocaleDirection, useLocaleFormatters } from "./localization.js";
 import { Pagination } from "./navigation.js";
 import { useRemoteTable, type DataTableQuery, type RemoteTableResult } from "./remote-table.js";
@@ -198,8 +198,8 @@ export function AuditViewer({
       }
       props.onBlurCapture?.(event);
     }}>
-    <header className="pk-audit-header"><div className="pk-audit-heading"><div className="pk-audit-heading-meta"><span className="pk-audit-eyebrow">{labels.administration}</span><Badge size="sm" variant="outline">{labels.readOnly}</Badge></div><h2 ref={heading} tabIndex={-1} id={id}>{label ?? labels.label}</h2><p>{labels.description}</p></div>
-      {onExport ? <IconButton ref={exportButton} label={labels.export} variant="outline" disabled={cannotExport} onClick={() => { void exportEvents(); }} aria-describedby={exportDisabledReason ? `${id}-export-reason` : undefined}><DownloadIcon size="sm" /></IconButton> : null}
+    <header className="pk-audit-header"><div className="pk-audit-heading"><div className="pk-audit-heading-meta"><span className="pk-audit-eyebrow">{labels.administration}</span><Badge size="sm" variant="outline">{labels.readOnly}</Badge></div><h2 ref={heading} tabIndex={-1} id={id}>{label ?? labels.label}</h2><p>{labels.description} {!denied && <span>{labels.timeZone(timeZone)}</span>}</p></div>
+      {onExport ? <Button ref={exportButton} aria-label={labels.export} variant="outline" startIcon={<DownloadIcon size="sm" />} disabled={cannotExport} onClick={() => { void exportEvents(); }} aria-describedby={exportDisabledReason ? `${id}-export-reason` : undefined}>{labels.export}</Button> : null}
     </header>
     {onExport && exportDisabledReason ? <p className="pk-audit-note" id={`${id}-export-reason`}>{exportDisabledReason}</p> : null}
     <div className="pk-audit-filter-panel" role="group" aria-label={labels.filters}>
@@ -209,19 +209,19 @@ export function AuditViewer({
         <SelectField label={labels.eventType} value={query.kind === null ? "all" : `value:${query.kind}`} options={filterOptions(kinds, query.kind, labels.allTypes)} disabled={Boolean(denied)} onValueChange={value => changeCriteria({ kind: filterValue(value) })} />
         <SelectField label={labels.outcome} value={query.outcome === null ? "all" : `value:${query.outcome}`} options={filterOptions(outcomes, query.outcome, labels.allOutcomes)} disabled={Boolean(denied)} onValueChange={value => changeCriteria({ outcome: filterValue(value) })} />
       </div>
-      {hasFilters && !denied ? <IconButton label={labels.clearFilters} className="pk-audit-reset" variant="ghost" size="sm" onClick={resetFilters}><FilterXIcon size="sm" /></IconButton> : null}
+      {hasFilters && !denied ? <Button className="pk-audit-reset" variant="ghost" size="sm" startIcon={<FilterXIcon size="sm" />} onClick={resetFilters}>{labels.clearFilters}</Button> : null}
     </div>
-    {action.pending ? <div className="pk-audit-export-pending"><p role="status"><Spinner size="sm" aria-hidden="true" />{labels.preparing}</p><IconButton ref={setCancelButton} label={labels.cancelExport} variant="outline" size="sm" onClick={cancelExport}><XIcon size="sm" /></IconButton></div> : null}
+    {action.pending ? <div className="pk-audit-export-pending"><p role="status"><Spinner size="sm" aria-hidden="true" />{labels.preparing}</p><Button ref={setCancelButton} variant="outline" size="sm" onClick={cancelExport}>{labels.cancelExport}</Button></div> : null}
     {action.result ? <ActionMessage tone={action.result.status === "success" ? "success" : stale || exportDenied ? "warning" : "error"} heading={action.result.status === "success" ? labels.exportReady : stale ? labels.changed : exportDenied ? labels.exportUnavailable : labels.exportFailed}
-      actions={action.result.status === "error" ? <IconButton label={labels.retryExport} variant="outline" size="sm" onClick={() => { void exportEvents(); }}><RotateCcwIcon size="sm" /></IconButton> : stale || exportDenied ? <IconButton label={labels.refresh} variant="outline" size="sm" onClick={refresh}><RotateCcwIcon size="sm" /></IconButton> : undefined}>
+      actions={action.result.status === "error" ? <Button startIcon={<RotateCcwIcon size="sm" />} variant="outline" size="sm" onClick={() => { void exportEvents(); }}>{labels.retryExport}</Button> : stale || exportDenied ? <Button startIcon={<RotateCcwIcon size="sm" />} variant="outline" size="sm" onClick={refresh}>{labels.refresh}</Button> : undefined}>
       {action.result.message ?? labels.readyMessage}
     </ActionMessage> : null}
     {notice?.key === exportKey ? <p className="pk-audit-note" role="status">{labels.cancelled}</p> : null}
-    {denied ? <ActionMessage tone="warning" heading={labels.unavailable} {...(onRefreshContext ? { actions: <IconButton label={labels.refreshAccess} variant="outline" size="sm" onClick={refresh}><RotateCcwIcon size="sm" /></IconButton> } : {})}>{denied}</ActionMessage> : <>
+    {denied ? <ActionMessage tone="warning" heading={labels.unavailable} {...(onRefreshContext ? { actions: <Button startIcon={<RotateCcwIcon size="sm" />} variant="outline" size="sm" onClick={refresh}>{labels.refreshAccess}</Button> } : {})}>{denied}</ActionMessage> : <>
       <ActivityTimeline key={JSON.stringify([scopeKey, query.pageIndex, query.pageSize])} label={labels.timeline} groups={groups} timeZone={timeZone} locale={locale} loading={remote.loading || pageResetPending} error={remote.error}
         onRetry={() => { heading.current?.focus(); remote.retry(); }} emptyMessage={hasFilters ? labels.noMatches : labels.empty} />
-      <div className="pk-audit-pagination"><div className="pk-audit-pagination-info"><p className="pk-audit-note" role="status">{remote.loading ? "" : labels.matchingCount(remote.total, <strong>{formatNumber(remote.total, { locale })}</strong>)}</p><p className="pk-audit-timezone">{labels.timeZone(timeZone)}</p></div>
-        <Pagination label={labels.pages} compact page={query.pageIndex + 1} pageCount={Math.max(1, Math.ceil(remote.total / query.pageSize))} busy={remote.loading || pageResetPending} disabled={Boolean(remote.error)} onPageChange={page => { heading.current?.focus(); changeQuery({ ...query, pageIndex: page - 1 }); }} />
+      <div className="pk-audit-pagination"><p className="pk-audit-note" role="status">{remote.loading || remote.error || pageResetPending ? "" : labels.matchingCount(remote.total, <strong>{formatNumber(remote.total, { locale })}</strong>)}</p>
+        {lastPage > 0 && <Pagination label={labels.pages} compact page={query.pageIndex + 1} pageCount={lastPage + 1} busy={remote.loading || pageResetPending} disabled={Boolean(remote.error)} onPageChange={page => { heading.current?.focus(); changeQuery({ ...query, pageIndex: page - 1 }); }} />}
       </div>
     </>}
   </section></LocaleDirectionProvider>;

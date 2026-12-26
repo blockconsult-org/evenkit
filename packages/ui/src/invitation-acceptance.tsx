@@ -4,7 +4,6 @@ import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "./button.js";
 import { ActionMessage, Badge } from "./feedback.js";
 import { FormattedTimestamp } from "./formatting.js";
-import { MailIcon } from "./icons.js";
 import { LocaleDirectionProvider, useComponentLabels, useLocale, useLocaleDirection } from "./localization.js";
 import type { TeamActionContext, TeamActionResult } from "./team-admin-types.js";
 import { useTeamAction } from "./use-team-action.js";
@@ -119,14 +118,14 @@ function AcceptancePanel({ invitation, contextKey, currentAccountLabel, timeZone
 
   return <section dir={dir ?? direction} className="pk-invitation-acceptance" aria-labelledby={headingId}>
     <header className="pk-invitation-heading">
-      <div className="pk-invitation-identity"><span className="pk-invitation-mark" aria-hidden="true"><MailIcon size="lg" animation="static" /></span><Badge tone={success || invitation.status === "already-accepted" ? "success" : invitation.status === "ready" ? "accent" : "warning"}>{labels.badge}</Badge></div>
+      <Badge tone={success || invitation.status === "already-accepted" ? "success" : invitation.status === "ready" ? "neutral" : "warning"}>{labels.badge}</Badge>
       <h2 id={headingId} ref={heading} tabIndex={-1}>{message.title}</h2>
       <p>{message.message}</p>
     </header>
     <dl className="pk-invitation-details">
-      <div><dt>{labels.team}</dt><dd>{invitation.teamName}</dd></div>
-      <div><dt>{labels.invitedAccount}</dt><dd><bdi>{invitation.email}</bdi></dd></div>
+      <div><dt>{labels.team}</dt><dd><bdi>{invitation.teamName}</bdi></dd></div>
       {invitation.roleLabel ? <div><dt>{labels.role}</dt><dd>{invitation.roleLabel}</dd></div> : null}
+      <div><dt>{labels.invitedAccount}</dt><dd><bdi>{invitation.email}</bdi></dd></div>
       {currentAccountLabel ? <div><dt>{labels.signedInAs}</dt><dd><bdi>{currentAccountLabel}</bdi></dd></div> : null}
       {invitation.expiresAt ? <div><dt>{labels.expires}</dt><dd><FormattedTimestamp value={invitation.expiresAt} options={{ timeZone, locale, dateStyle: "medium", timeStyle: "short" }} /></dd></div> : null}
     </dl>

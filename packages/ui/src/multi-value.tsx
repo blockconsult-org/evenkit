@@ -77,10 +77,10 @@ function Selections({ values, labelFor, disabled, readOnly, maxVisible = 3, remo
   if (!values.length) return null;
   return <div className="pk-multi-selections">
     <ul className="pk-multi-tokens" role="list" aria-label={labels.selectedValues}>{visible.map(value => <li className="pk-multi-token" key={value}>
-      <span>{labelFor(value)}</span>
+      <span><bdi>{labelFor(value)}</bdi></span>
       {!readOnly ? <button type="button" className="pk-multi-remove" disabled={disabled} aria-label={(removeLabel ?? labels.remove)(labelFor(value))} onClick={() => { onRemove(value); input.current?.focus(); }}><XIcon size="sm" /></button> : null}
     </li>)}</ul>
-    {values.length > count ? <Button type="button" size="xs" variant="ghost" disabled={disabled} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? labels.showFewer : labels.showMore(values.length - count, locale)}</Button> : null}
+    {values.length > count ? <Button type="button" size="sm" variant="ghost" disabled={disabled} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}><bdi>{expanded ? labels.showFewer : labels.showMore(values.length - count, locale)}</bdi></Button> : null}
   </div>;
 }
 
@@ -150,14 +150,14 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
           {!readOnly ? <Primitive.Trigger className="pk-combobox-action pk-combobox-trigger" aria-label={openLabel ?? labels.openOptions}><ChevronDownIcon size="sm" /></Primitive.Trigger> : null}
         </span>
       </Primitive.InputGroup>
-      <span className="pk-multi-count" role="status">{labels.selectedCount(state.selected.length, locale)}</span>
+      <span className="pk-multi-count" role="status" dir="auto">{labels.selectedCount(state.selected.length, locale)}</span>
     </FieldFrame>
     <Primitive.Portal container={container}><Primitive.Positioner className="pk-combobox-positioner" sideOffset={Number.parseFloat(foundation.space["1_5"])} collisionPadding={Number.parseFloat(foundation.space["3"])} align="start">
       <DismissableLayer asChild onEscapeKeyDown={event => { event.preventDefault(); actions.current?.close(); }}><Primitive.Popup className="pk-combobox-popup" dir={dir}>
         <Primitive.Status>{loading ? <div className="pk-combobox-notice">{loadingMessage === undefined ? labels.loading : loadingMessage}</div> : null}</Primitive.Status>
         <Primitive.Empty>{!loading ? <div className="pk-combobox-notice">{emptyMessage === undefined ? labels.empty : emptyMessage}</div> : null}</Primitive.Empty>
         <Primitive.List className="pk-combobox-list">{(option: ComboboxOption) => <Primitive.Item key={option.value} value={option.value} disabled={option.disabled ?? false} className="pk-combobox-option" aria-label={option.label}>
-          <span className="pk-combobox-option-copy"><span>{option.label}</span>{option.description ? <span className="pk-combobox-option-description">{option.description}</span> : null}</span>
+          <span className="pk-combobox-option-copy"><span><bdi>{option.label}</bdi></span>{option.description ? <span className="pk-combobox-option-description"><bdi>{option.description}</bdi></span> : null}</span>
           <Primitive.ItemIndicator className="pk-combobox-check"><CheckIcon size="sm" /></Primitive.ItemIndicator>
         </Primitive.Item>}</Primitive.List>
       </Primitive.Popup></DismissableLayer>
@@ -233,6 +233,6 @@ export const TokenInput = forwardRef<HTMLInputElement, TokenInputProps>(function
       {state.selected.length && !readOnly ? <button type="button" disabled={disabled} className="pk-combobox-action" aria-label={clearLabel ?? labels.clearTokens} onClick={() => { state.change([]); setIssues([]); setValidationShown(false); state.input.current?.focus(); }}><XIcon size="sm" /></button> : null}
     </div>
     {name ? state.selected.map(item => <input key={item} type="hidden" name={name} form={form} value={item} disabled={disabled} />) : null}
-    <span className="pk-multi-count" role="status">{labels.addedCount(state.selected.length, maxTokens, locale)}</span>
+    <span className="pk-multi-count" role="status" dir="auto">{labels.addedCount(state.selected.length, maxTokens, locale)}</span>
   </FieldFrame>;
 });

@@ -10,10 +10,10 @@ export interface RecoveryPageLabels {
 }
 declare module "@evenkit/ui" { interface KitMessageCatalog { recoveryPage: RecoveryPageLabels } }
 const defaultLabels: RecoveryPageLabels = {
-  notFoundTitle: "Page not found", notFoundDescription: "This page may have moved, or the address may be incomplete. Return to a page you know.",
-  unavailableTitle: "This page is unavailable", unavailableDescription: "The request could not be completed. Try again, or return to your workspace.",
+  notFoundTitle: "Page not found", notFoundDescription: "Check the address or return to your workspace to find this page.",
+  unavailableTitle: "This page is unavailable", unavailableDescription: "The page couldn’t load. Try again in a moment.",
   deniedTitle: "Access is restricted", deniedDescription: "Your account does not have access to this page. Contact your workspace administrator if you need access.",
-  offlineTitle: "You are offline", offlineDescription: "Reconnect to load the latest information. Any draft retained by your application remains available there.",
+  offlineTitle: "You are offline", offlineDescription: "Check your connection, then try again to load the latest changes.",
   maintenanceTitle: "Maintenance in progress", maintenanceDescription: "This service is temporarily unavailable. Check its status or return later.",
 };
 export interface RecoveryPageProps {

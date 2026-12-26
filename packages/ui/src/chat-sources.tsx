@@ -54,7 +54,7 @@ function SourcePreview({ source, labels, available, dir, domain, number }: {
   return <Popover open={open} onOpenChange={setOpen}>
     <Tooltip>
       <TooltipTrigger asChild onFocus={event => { if (restoringFocus.current) event.preventDefault(); }}>
-        <PopoverTrigger asChild><Button className="pk-chat-source-preview-trigger" ref={trigger} size="xs" variant="ghost" shape="icon" aria-label={previewLabel}><EyeIcon size="sm" /></Button></PopoverTrigger>
+        <PopoverTrigger asChild><Button className="pk-chat-source-preview-trigger" ref={trigger} size="sm" variant="ghost" shape="icon" aria-label={previewLabel}><EyeIcon size="sm" /></Button></PopoverTrigger>
       </TooltipTrigger>
       {/* Remove the hint's closing layer so Escape belongs to the open preview. */}
       {!open && <TooltipContent>{previewLabel}</TooltipContent>}
@@ -71,7 +71,7 @@ function SourcePreview({ source, labels, available, dir, domain, number }: {
     }}>
       <div className="pk-chat-source-preview-heading">
         <span className="pk-chat-source-number" aria-hidden="true">{number}</span><PopoverTitle>{source.title}</PopoverTitle>
-        <Tooltip><TooltipTrigger asChild><PopoverClose asChild><Button size="xs" variant="ghost" shape="icon" aria-label={labels.close}><XIcon size="sm" /></Button></PopoverClose></TooltipTrigger>{open && <TooltipContent>{labels.close}</TooltipContent>}</Tooltip>
+        <Tooltip><TooltipTrigger asChild><PopoverClose asChild><Button size="sm" variant="ghost" shape="icon" aria-label={labels.close}><XIcon size="sm" /></Button></PopoverClose></TooltipTrigger>{open && <TooltipContent>{labels.close}</TooltipContent>}</Tooltip>
       </div>
       <PopoverDescription ref={excerpt} className="pk-chat-source-excerpt" tabIndex={0}>{source.preview}</PopoverDescription>
       {(domain || !available) && <div className="pk-chat-source-preview-footer"><small>{domain ? <bdi>{domain}</bdi> : labels.unavailable}</small></div>}
@@ -96,11 +96,14 @@ export function ChatSources({ sources, labels: customLabels, className, dir: sup
     <ol role="list">{sources.map((source, index) => {
       const href = source.unavailable ? undefined : safeChatUrl(source.href);
       const domain = sourceDomain(href);
+      const lastWord = source.title.trimEnd().lastIndexOf(" ") + 1;
       return <li key={source.id} data-unavailable={!href || undefined}>
         <div className="pk-chat-source-row">
           <span className="pk-chat-source-number" aria-hidden="true">{formatNumber(index + 1)}</span>
           <div className="pk-chat-source-name">
-            {href ? <a href={href} rel="noreferrer">{source.title}<ExternalLinkIcon size="sm" aria-hidden="true" /></a> : <span>{source.title}</span>}
+            {href ? <a href={href} rel="noreferrer" dir="auto">
+              {source.title.slice(0, lastWord)}<span className="pk-chat-source-end"><span>{source.title.slice(lastWord)}</span><ExternalLinkIcon size="sm" aria-hidden="true" /></span>
+            </a> : <span><bdi>{source.title}</bdi></span>}
             {domain ? <small><bdi>{domain}</bdi></small> : !href ? <small>{labels.unavailable}</small> : null}
           </div>
           {source.preview && <SourcePreview source={source} labels={labels} available={!!href} dir={dir} domain={domain} number={formatNumber(index + 1)} />}

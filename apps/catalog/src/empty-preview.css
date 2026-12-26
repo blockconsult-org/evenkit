@@ -6,6 +6,8 @@
 .empty-section-heading h3 { margin: 0; font-family: var(--pk-font-family-heading); font-size: var(--pk-font-size-lg); line-height: var(--pk-font-line-height-snug); font-weight: var(--pk-font-weight-semibold); }
 .empty-section-heading > p { margin: 0; color: var(--pk-color-fg-muted); }
 .empty-search-example, .empty-failure-example { display: grid; gap: var(--pk-space-4); min-width: 0; }
+.empty-search-example { max-width: var(--pk-layout-reading); }
+.empty-search-example .pk-empty-state { padding-inline: 0; }
 .empty-result-count { margin: 0; color: var(--pk-color-fg-muted); font-size: var(--pk-font-size-sm); }
 .empty-project-results { display: grid; min-width: 0; margin: 0; padding: 0; list-style: none; border-block: var(--pk-border-width-hairline) solid var(--pk-color-border); }
 .empty-project-results > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pk-space-3); min-width: 0; padding-block: var(--pk-space-4); }

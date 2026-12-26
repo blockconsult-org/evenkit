@@ -34,9 +34,9 @@ export function DashboardBlock({ title, description, statistics, controls, expor
   return <LocaleDirectionProvider dir={dir}><section className="pk-dashboard" aria-label={title} dir={dir}>
     <PageHeader headingAs="h2" title={title} {...(description === undefined ? {} : { description })} {...(exportAction ? { actions: <ExportAction {...exportAction} /> } : {})} />
     <ReportingControls {...controls} {...(suppliedDirection ? { dir: suppliedDirection } : {})} />
-    <div className="pk-dashboard-statistics" role="group" aria-label={labels.summary}>
+    {statistics.length ? <div className="pk-dashboard-statistics" role="group" aria-label={labels.summary}>
       {statistics.map(({ id, ...statistic }) => <Statistic key={id} {...statistic} />)}
-    </div>
+    </div> : null}
     {chart ? <LineChart {...chart} /> : null}
     {dataSection || activity ? <div className="pk-dashboard-support">
       {dataSection ? <div className="pk-dashboard-section">{dataSection}</div> : null}

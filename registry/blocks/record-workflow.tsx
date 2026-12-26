@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { LocaleDirectionProvider, useComponentLabels, useLocale, useLocaleDirection, AppliedFilters, Badge, Button, CircleCheckIcon, DataTable, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, FilterBar, FormSection, IconButton, Inline, PageHeader, PencilIcon, PlusIcon, RotateCcwIcon, SaveStatus, SearchField, SelectField, Stack, TextareaField, TextField, type DataTableColumn } from "@evenkit/ui";
+import { LocaleDirectionProvider, useComponentLabels, useLocale, useLocaleDirection, AppliedFilters, Badge, Button, CircleCheckIcon, DataTable, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, FilterBar, IconButton, Inline, PageHeader, PencilIcon, PlusIcon, RotateCcwIcon, SaveStatus, SearchField, SelectField, Stack, TextareaField, TextField, type DataTableColumn } from "@evenkit/ui";
 
 export interface RecordWorkflowLabels {
   title: string; description: string; active: string; draft: string; project: string; status: string; notes: string; noNotes: string; actions: string; edit: string;
@@ -133,7 +133,7 @@ export function RecordWorkflow({ records, onSave, title: suppliedTitle, descript
   }
   function clearFilters() { setQuery(""); setAppliedQuery(""); setStatus("all"); setAppliedStatus("all"); }
   const columns: readonly DataTableColumn<WorkflowRecord>[] = [
-    { id: "name", header: labels.project, accessor: record => record.name, overflow: "wrap", ...(onOpenRecord ? { cell: (record: WorkflowRecord) => <Button variant="link" size="sm" aria-label={labels.viewRecord(record.name)} onClick={() => onOpenRecord(record)}>{record.name}</Button> } : {}) },
+    { id: "name", header: labels.project, accessor: record => record.name, overflow: "wrap", ...(onOpenRecord ? { cell: (record: WorkflowRecord) => <Button className="pk-record-name" variant="link" size="sm" aria-label={labels.viewRecord(record.name)} onClick={() => onOpenRecord(record)}>{record.name}</Button> } : {}) },
     { id: "status", header: labels.status, accessor: record => record.status === "active" ? labels.active : labels.draft, cell: record => <Badge size="sm" tone={record.status === "active" ? "success" : "neutral"} dot>{record.status === "active" ? labels.active : labels.draft}</Badge> },
     { id: "notes", header: labels.notes, accessor: record => record.notes || labels.noNotes, overflow: "wrap", cell: record => <span style={{ display: "block", minWidth: "var(--pk-layout-sidebar)" }}>{record.notes || labels.noNotes}</span> },
     { id: "actions", header: labels.actions, accessor: () => "", sortable: false, searchable: false, cell: record => <IconButton label={labels.edit} aria-label={labels.editRecord(record.name)} onClick={event => openEditor(record, event.currentTarget)}><PencilIcon size="sm" /></IconButton> },
@@ -144,7 +144,7 @@ export function RecordWorkflow({ records, onSave, title: suppliedTitle, descript
   const requiredName = labels.requiredName.trim() ? labels.requiredName : defaultLabels.requiredName;
   return <LocaleDirectionProvider dir={dir}><section dir={dir} className="pk-record-workflow" aria-label={labels.workflow(title)}>
     {!editorOnly ? <>
-    <header><PageHeader headingAs="h2" title={title} description={description} metadata={labels.total(records.length, locale)} actions={<Button ref={createButton} startIcon={<PlusIcon size="sm" />} onClick={event => openEditor(null, event.currentTarget)}>{labels.create}</Button>} /></header>
+    <header><PageHeader headingAs="h2" title={title} description={description} metadata={appliedQuery || appliedStatus !== "all" ? labels.total(records.length, locale) : null} actions={<Button ref={createButton} startIcon={<PlusIcon size="sm" />} onClick={event => openEditor(null, event.currentTarget)}>{labels.create}</Button>} /></header>
     <Stack gap="3">
       <FilterBar aria-label={labels.filters} dirty={dirtyFilters} busy={loading} status={labels.matching(filtered.length, locale)} onApply={() => { setAppliedQuery(query.trim()); setQuery(query.trim()); setAppliedStatus(status); }} onClear={clearFilters}>
         <SearchField ref={searchInput} label={labels.find} clearLabel={labels.clearSearch} name="query" value={query} onChange={event => setQuery(event.target.value)} />
@@ -159,15 +159,11 @@ export function RecordWorkflow({ records, onSave, title: suppliedTitle, descript
       <DialogContent showCloseButton={false} scroll="body" onCloseAutoFocus={event => { event.preventDefault(); (returnTarget.current?.isConnected ? returnTarget.current : createButton.current)?.focus(); }} onEscapeKeyDown={event => { event.preventDefault(); if (confirmDiscard) { setConfirmDiscard(false); queueMicrotask(() => nameInput.current?.focus()); } else requestClose(); }} onPointerDownOutside={event => { event.preventDefault(); if (!confirmDiscard) requestClose(); }}>
         {confirmDiscard ? <><DialogHeader><DialogTitle>{labels.discardTitle}</DialogTitle><DialogDescription>{labels.discardDescription}</DialogDescription></DialogHeader><DialogBody><p>{labels.discardHint}</p></DialogBody><DialogFooter><Button ref={keepEditing} variant="outline" onClick={() => { setConfirmDiscard(false); queueMicrotask(() => nameInput.current?.focus()); }}>{labels.keepEditing}</Button><Button variant="destructive" onClick={closeEditor}>{labels.discard}</Button></DialogFooter></> : <>
           <DialogHeader><DialogTitle>{editor?.draft.id ? labels.editTitle : labels.create}</DialogTitle><DialogDescription>{editor?.original.id ? labels.updateRecord(editor.original.name) : labels.createDescription}</DialogDescription></DialogHeader>
-          <DialogBody><form id={formId} onSubmit={event => { void submit(event); }} className="pk-record-form">
-            <FormSection heading={labels.details} headingAs="h3">
-              <TextField ref={nameInput} label={labels.name} name="name" required autoComplete="off" value={editor?.draft.name ?? ""} disabled={pending} onInvalid={() => setAttempted(true)} onChange={event => patchDraft({ name: event.target.value })} error={attempted && !editor?.draft.name.trim() ? requiredName : undefined} />
-              <SelectField label={labels.status} name="record-status" options={statusOptions} value={editor?.draft.status ?? "draft"} disabled={pending} onValueChange={value => { if (value === "draft" || value === "active") patchDraft({ status: value }); }} />
-            </FormSection>
-            <FormSection heading={labels.notes} headingAs="h3">
-              <TextareaField label={labels.projectNotes} name="notes" optional value={editor?.draft.notes ?? ""} disabled={pending} onChange={event => patchDraft({ notes: event.target.value })} />
-            </FormSection>
-            <IconButton className="pk-record-reset" label={labels.reset} disabled={pending || !dirty} onClick={resetDraft}><RotateCcwIcon size="sm" /></IconButton>
+          <DialogBody><form id={formId} aria-label={labels.details} onSubmit={event => { void submit(event); }} className="pk-record-form">
+            <TextField ref={nameInput} label={labels.name} name="name" required autoComplete="off" value={editor?.draft.name ?? ""} disabled={pending} onInvalid={() => setAttempted(true)} onChange={event => patchDraft({ name: event.target.value })} error={attempted && !editor?.draft.name.trim() ? requiredName : undefined} />
+            <SelectField label={labels.status} name="record-status" options={statusOptions} value={editor?.draft.status ?? "draft"} disabled={pending} onValueChange={value => { if (value === "draft" || value === "active") patchDraft({ status: value }); }} />
+            <TextareaField label={labels.projectNotes} name="notes" optional value={editor?.draft.notes ?? ""} disabled={pending} onChange={event => patchDraft({ notes: event.target.value })} />
+            <Button className="pk-record-reset" variant="ghost" size="sm" startIcon={<RotateCcwIcon size="sm" />} disabled={pending || !dirty} onClick={resetDraft}>{labels.reset}</Button>
           </form></DialogBody>
           <DialogFooter className="pk-record-footer">
             <SaveStatus state={saveError ? "error" : pending ? "saving" : dirty ? "dirty" : "idle"} role={saveError ? "alert" : "status"} heading={saveError ? labels.notSaved : undefined}>

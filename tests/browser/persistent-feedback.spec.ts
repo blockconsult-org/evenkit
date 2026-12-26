@@ -1,6 +1,26 @@
 import { expect, test } from "@playwright/test";
 import { themeNames, themes } from "@evenkit/tokens";
 
+test("a long pending action keeps its size and its dismiss control in place", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 900 });
+  await page.goto("/#persistent-banner");
+  await page.getByText("Example controls", { exact: true }).click();
+  await page.getByRole("checkbox", { name: "Use a long action label" }).check();
+  await page.getByRole("checkbox", { name: "Use a slow response" }).check();
+  const action = page.getByRole("button", { name: "Review scheduled maintenance and preparation instructions", exact: true });
+  const dismiss = page.getByRole("button", { name: "Dismiss notice", exact: true });
+  await action.focus();
+  const before = await action.boundingBox();
+  const sibling = await dismiss.boundingBox();
+  expect(sibling!.y).toBeCloseTo(before!.y);
+  await action.press("Enter");
+  await expect(action).toHaveAttribute("aria-busy", "true");
+  await expect(action.locator(".pk-spinner:visible")).toHaveCount(1);
+  await expect(action).toBeFocused();
+  expect(await action.boundingBox()).toEqual(before);
+  expect(await dismiss.boundingBox()).toEqual(sibling);
+});
+
 test("banner retry retains focus and dismissal restores the page heading", async ({ page }) => {
   await page.goto("/#persistent-banner");
   await page.getByText("Example controls", { exact: true }).click();

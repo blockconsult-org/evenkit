@@ -21,15 +21,15 @@ const topics: readonly ComboboxOption[] = [
 function FieldsetExample() {
   const [disabled, setDisabled] = useState(false);
   return <div className="forms-preview-stack">
-    <FormSection heading="Contact details" headingAs="h3" description="Choose who receives updates about this project.">
-      <Fieldset legend="Project contact" hint="This fictional contact receives project updates." required disabled={disabled}>
+    <FormSection heading="Project updates" headingAs="h3">
+      <Fieldset legend="Project contact" hint="Weekly reports go to this address." disabled={disabled}>
         <TextField label="Contact name" name="contactName" defaultValue="Alex Morgan" required />
         <TextField label="Contact email" type="email" name="contactEmail" defaultValue="alex@example.com" required />
       </Fieldset>
       <div className="forms-preview-actions"><Button variant="outline" onClick={() => setDisabled(current => !current)}>{disabled ? "Enable contact fields" : "Disable contact fields"}</Button></div>
     </FormSection>
-    <FormSection heading="Workspace information" headingAs="h3" description="Include this reference when discussing the project with your team.">
-      <Fieldset legend="Reference details" optional hint="This reference is assigned to the workspace.">
+    <FormSection heading="Support requests" headingAs="h3">
+      <Fieldset legend="Reference details" optional hint="Include this reference when contacting support.">
         <TextField label="Workspace reference" defaultValue="WK-2048" readOnly />
       </Fieldset>
     </FormSection>
@@ -58,10 +58,16 @@ function SummaryExample() {
   return <form className="forms-preview-stack" noValidate onSubmit={submit} onReset={() => { setName(""); setEmail(""); setErrors([]); setSubmitted(false); }}>
     <header className="forms-preview-header"><h3>Project contact</h3><p>Add the person who should receive project updates.</p></header>
     <FormErrorSummary ref={summary} errors={errors} />
-    <TextField id={nameId} label="Project contact name" name="name" value={name} required onChange={event => { setName(event.target.value); setSubmitted(false); }} error={errors.find(issue => issue.fieldId === nameId)?.message} />
-    <TextField id={emailId} label="Project contact email" name="email" type="email" value={email} required onChange={event => { setEmail(event.target.value); setSubmitted(false); }} error={errors.find(issue => issue.fieldId === emailId)?.message} />
+    <TextField id={nameId} label="Project contact name" name="name" value={name} required onChange={event => {
+      setName(event.target.value); setSubmitted(false);
+      if (event.target.value.trim()) setErrors(current => current.filter(issue => issue.fieldId !== nameId));
+    }} error={errors.find(issue => issue.fieldId === nameId)?.message} />
+    <TextField id={emailId} label="Project contact email" name="email" type="email" value={email} required onChange={event => {
+      setEmail(event.target.value); setSubmitted(false);
+      if (event.target.validity.valid) setErrors(current => current.filter(issue => issue.fieldId !== emailId));
+    }} error={errors.find(issue => issue.fieldId === emailId)?.message} />
     <FormActions><Button type="submit">Validate contact</Button><Button type="reset" variant="outline">Reset contact</Button></FormActions>
-    <p className="forms-preview-note" role="status">{submitted ? "Contact details are valid. No request was sent." : "Submit the empty form to try error navigation."}</p>
+    <p className="forms-preview-note" role="status">{submitted ? "Contact details are valid. No request was sent." : ""}</p>
   </form>;
 }
 
@@ -78,7 +84,7 @@ function SearchExample() {
   const matches = documents.filter(document => document.title.toLowerCase().includes(query.trim().toLowerCase()));
   return <div className="forms-preview-stack">
     <section className="forms-preview-stack forms-preview-search" aria-label="Document search">
-      <header className="forms-preview-header"><h3>Workspace documents</h3><p>Search release notes, guides and project documents.</p></header>
+      <header className="forms-preview-header"><h3>Workspace documents</h3></header>
       <div>
         <SearchField label="Search documents" name="query" value={query} onValueChange={setQuery} placeholder="Search by title" results={`${matches.length} ${matches.length === 1 ? "document" : "documents"} found.`} />
         <ul className="forms-preview-results" aria-label="Matching documents">{matches.map(document => <li key={document.title}><span className="forms-preview-document-icon"><FileTextIcon /></span><div className="forms-preview-document-copy"><strong>{document.title}</strong><p>{document.detail}</p></div><span className="forms-preview-document-kind">{document.kind}</span></li>)}</ul>
@@ -93,7 +99,7 @@ function SearchExample() {
         if (keepSavedSearch) { event.preventDefault(); setResetMessage("Saved search kept."); }
         else setResetMessage("Saved search restored to Project.");
       }}>
-        <SearchField label="Saved search" defaultValue="Project" name="savedSearch" hint="This uncontrolled field restores its default when its form resets." />
+        <SearchField label="Saved search" defaultValue="Project" name="savedSearch" clearLabel="Clear saved search" onValueChange={() => setResetMessage("")} hint="Reset restores the original search for Project." />
         <Checkbox label="Keep this search when resetting" checked={keepSavedSearch} onCheckedChange={checked => setKeepSavedSearch(checked === true)} />
         <Button type="reset" variant="outline">Reset saved search</Button>
         <p className="forms-preview-note" role="status">{resetMessage}</p>
@@ -105,10 +111,10 @@ function SearchExample() {
 function PasswordExample() {
   const [submitted, setSubmitted] = useState(false);
   return <form className="forms-preview-stack" onSubmit={event => { event.preventDefault(); setSubmitted(true); }}>
-    <FormSection heading="Account access" headingAs="h3" description="Enter your password to continue to the workspace.">
-      <PasswordField label="Account password" name="password" autoComplete="current-password" required hint="Use a sample value. This example does not send or store it." />
+    <FormSection heading="Password visibility" headingAs="h3">
+      <PasswordField label="Account password" name="password" autoComplete="current-password" required hint="Use a sample password. It stays in this preview." onChange={() => setSubmitted(false)} />
       <FormActions><Button type="submit">Check password field</Button></FormActions>
-      <p className="forms-preview-note" role="status">{submitted ? "The required field has a value. No request was sent." : "Show and hide the value without replacing the input."}</p>
+      <p className="forms-preview-note" role="status">{submitted ? "The required field has a value. No request was sent." : ""}</p>
     </FormSection>
     <section className="forms-preview-stack forms-preview-secondary" aria-label="Password field states">
       <header className="forms-preview-header"><h4>Read-only and unavailable</h4><p>A read-only value can still be revealed and copied.</p></header>
@@ -119,25 +125,25 @@ function PasswordExample() {
 }
 
 function ComboboxExample() {
-  const [submitted, setSubmitted] = useState("No submitted values yet.");
+  const [submitted, setSubmitted] = useState("");
   const [controlled, setControlled] = useState<string | null>("planning");
   const [researchLabel, setResearchLabel] = useState("Research");
   const controlledTeams = useMemo(() => teams.map(team => team.value === "research" ? { ...team, label: researchLabel } : team), [researchLabel]);
   const [disabled, setDisabled] = useState(false);
   const [dialogContainer, setDialogContainer] = useState<HTMLDivElement | null>(null);
   return <div className="forms-preview-stack">
-    <header className="forms-preview-header"><h3>Project ownership</h3><p>Choose the team responsible for the work and add a topic.</p></header>
+    <header className="forms-preview-header"><h3>Project ownership</h3></header>
     <form aria-label="Team choice form" className="forms-preview-stack" onSubmit={event => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
-      setSubmitted(`Submitted team: ${String(data.get("team") ?? "")}; topic: ${String(data.get("topic") ?? "")}.`);
+      setSubmitted(`Submitted team: ${String(data.get("team") ?? "not included")}; topic: ${data.get("topic") || "none"}.`);
     }} onReset={() => setSubmitted("Choices reset to their defaults.")}>
-      <Combobox label="Project team" name="team" options={teams} defaultValue="planning" required disabled={disabled} hint="Search by team name. Paused teams are unavailable for new projects." clearLabel="Clear project team" openLabel="Show project teams" />
-      <Autocomplete label="Project topic" name="topic" options={topics} defaultValue="Roadmap" hint="Choose a suggestion or enter your own topic." clearLabel="Clear project topic" openLabel="Show topic suggestions" />
+      <Combobox label="Project team" name="team" options={teams} defaultValue="planning" required disabled={disabled} onValueChange={() => setSubmitted("")} hint="Choose an active team from the list." clearLabel="Clear project team" openLabel="Show project teams" />
+      <Autocomplete label="Project topic" name="topic" options={topics} defaultValue="Roadmap" onValueChange={() => setSubmitted("")} hint="Choose a suggestion or enter your own topic." clearLabel="Clear project topic" openLabel="Show topic suggestions" />
       <FormActions><Button type="submit">Capture choices</Button><Button type="reset" variant="outline">Reset choices</Button></FormActions>
       <p className="forms-preview-note" role="status">{submitted}</p>
     </form>
-    <Button variant="outline" onClick={() => setDisabled(current => !current)}>{disabled ? "Enable project team" : "Disable project team"}</Button>
+    <Button variant="outline" onClick={() => { setDisabled(current => !current); setSubmitted(""); }}>{disabled ? "Enable project team" : "Disable project team"}</Button>
     <section className="forms-preview-stack forms-preview-secondary" aria-label="Additional team selection examples">
       <header className="forms-preview-header"><h4>Selection states</h4><p>Controlled values, read-only fields, direction and dialog placement.</p></header>
       <form aria-label="Controlled team form" className="forms-preview-stack" onReset={() => setControlled("planning")}>
@@ -167,7 +173,6 @@ function SaveExample() {
   const failNext = useRef(true);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
-  const retryButton = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const dirty = draft !== savedName;
   const saving = state === "saving";
@@ -176,9 +181,9 @@ function SaveExample() {
     if (timer.current !== null) { clearTimeout(timer.current); timer.current = null; }
   }
   function save() {
-    if (!draft.trim() || timer.current !== null) return;
+    if (!dirty || !draft.trim() || timer.current !== null) return;
     const active = document.activeElement;
-    if (active === saveButton.current || active === retryButton.current) cancelButton.current?.focus();
+    if (active === saveButton.current) cancelButton.current?.focus();
     const nextName = draft;
     setState("saving");
     timer.current = setTimeout(() => {
@@ -189,23 +194,22 @@ function SaveExample() {
   }
   function reset() { stopSave(); setDraft(savedName); setState("idle"); }
   return <div className="forms-preview-stack">
-    <header className="forms-preview-header"><h3>Project details</h3><p>Edit the project name and save when you are ready.</p></header>
+    <header className="forms-preview-header"><h3>Rename project</h3><p>The first save in this example fails. Retry to save the same draft.</p></header>
     <form className="forms-preview-stack" onSubmit={event => { event.preventDefault(); save(); }} onReset={reset}>
-      <TextField label="Editable project name" name="name" required value={draft} readOnly={saving} hint={<span>Saved name: <strong>{savedName}</strong></span>} onChange={event => { const next = event.target.value; setDraft(next); setState(next === savedName ? "idle" : "dirty"); }} />
+      <TextField label="Editable project name" name="name" required value={draft} readOnly={saving}
+        hint={dirty ? <span>Saved name: <strong>{savedName}</strong></span> : undefined} error={!draft.trim() ? "Enter a project name." : undefined}
+        onChange={event => { const next = event.target.value; setDraft(next); setState(next === savedName ? "idle" : "dirty"); }} />
       <div className="forms-preview-save-footer">
         <FormActions>
-          <Button ref={saveButton} type="submit" loading={saving} disabled={!dirty}>Save project</Button>
-          <Button ref={cancelButton} variant="outline" onClick={() => {
+          <Button ref={saveButton} type="submit" disabled={saving || !dirty || !draft.trim()}>{state === "error" ? "Retry save" : "Save project"}</Button>
+          <Button ref={cancelButton} variant="outline" aria-disabled={!dirty} onClick={() => {
             if (saving) { stopSave(); setState("dirty"); }
             else if (dirty) setDiscardOpen(true);
-            else reset();
           }}>{saving ? "Cancel save" : "Cancel changes"}</Button>
-          <Button type="reset" variant="ghost" disabled={saving}>Reset draft</Button>
         </FormActions>
-        <SaveStatus state={state === "idle" && dirty ? "dirty" : state} actions={state === "error" ? <Button ref={retryButton} size="sm" onClick={save}>Retry save</Button> : undefined} />
+        <SaveStatus state={state === "idle" && dirty ? "dirty" : state} />
       </div>
     </form>
-    <p className="forms-preview-note forms-preview-scenario">Change the fictional project name. Its first save fails; Retry then succeeds. Cancel can stop a pending save.</p>
     <Dialog open={discardOpen} onOpenChange={setDiscardOpen}>
       <DialogContent size="sm" onCloseAutoFocus={event => { event.preventDefault(); cancelButton.current?.focus(); }}>
         <DialogTitle>Discard changes?</DialogTitle>

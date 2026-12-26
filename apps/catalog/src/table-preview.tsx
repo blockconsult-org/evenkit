@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { ArchiveIcon, Button, DataTable, EyeIcon, IconButton, Label, Select, XIcon, type DataTableColumn } from "@evenkit/ui";
 import { getProjectId, projectColumns, projects, type PreviewProject } from "./project-data";
 import "./table-preview.css";
@@ -57,25 +57,32 @@ export function TablePreview() {
   const [tableVersion, setTableVersion] = useState(0);
   const resetRef = useRef<HTMLButtonElement>(null);
   const reviewHeadingRef = useRef<HTMLHeadingElement>(null);
+  const reviewTrigger = useRef<HTMLButtonElement>(null);
   const unavailable = state === "loading" || state === "error";
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (reviewProject) reviewHeadingRef.current?.focus();
   }, [reviewProject]);
 
-  function openReview(project: TableProject) {
+  useLayoutEffect(() => {
+    if (tableVersion) resetRef.current?.focus();
+  }, [tableVersion]);
+
+  function openReview(project: TableProject, trigger: HTMLButtonElement) {
+    reviewTrigger.current = trigger;
     if (reviewProject?.id === project.id) reviewHeadingRef.current?.focus();
     else setReviewProject(project);
   }
 
   function closeReview() {
-    resetRef.current?.focus();
+    (reviewTrigger.current?.isConnected ? reviewTrigger.current : resetRef.current)?.focus();
     setReviewProject(null);
   }
 
   function restoreProjects() {
-    resetRef.current?.focus();
     setRecords(createPreviewProjects());
+    setDensity("default");
+    setCellText("wrap");
     setSelectedIds([]);
     setState("ready");
     setReviewProject(null);
@@ -97,18 +104,11 @@ export function TablePreview() {
   const columns: readonly DataTableColumn<TableProject>[] = [
     ...previewProjectColumns,
     { id: "summary", header: "Summary", accessor: (row) => row.summary, overflow: cellText },
-    { id: "review", header: "Review", accessor: () => "", sortable: false, searchable: false, cell: (row) => <IconButton label="Review" aria-label={`Review ${row.name}`} onClick={() => openReview(row)}><EyeIcon size="sm" /></IconButton> },
+    { id: "review", header: "Review", accessor: () => "", sortable: false, searchable: false, cell: (row) => <IconButton label="Review" aria-label={`Review ${row.name}`} onClick={event => openReview(row, event.currentTarget)}><EyeIcon size="sm" /></IconButton> },
   ];
 
   return (
     <section className="table-preview" aria-label="Project table example">
-      <div className="table-preview-heading"><h3>Browse and review projects</h3><p>Search, select, and review fictional projects. Changes stay in this preview.</p></div>
-      <div className="table-preview-settings">
-        <div className="table-preview-field"><Label htmlFor="table-preview-state">Preview state</Label><Select id="table-preview-state" value={state} options={stateOptions} onValueChange={(value) => { const next = states.find((item) => item === value); if (next) setState(next); }} /></div>
-        <div className="table-preview-field"><Label htmlFor="table-preview-density">Table density</Label><Select id="table-preview-density" value={density} options={densityOptions} onValueChange={(value) => { if (value === "default" || value === "compact") setDensity(value); }} /></div>
-        <div className="table-preview-field"><Label htmlFor="table-preview-text">Cell text</Label><Select id="table-preview-text" value={cellText} options={textOptions} onValueChange={(value) => { if (value === "wrap" || value === "truncate") setCellText(value); }} /></div>
-      </div>
-      <div><Button ref={resetRef} size="sm" variant="ghost" onClick={restoreProjects}>Reset table example</Button></div>
       <DataTable
         key={tableVersion}
         columns={columns}
@@ -125,17 +125,26 @@ export function TablePreview() {
         emptyTitle="No projects in this preview"
         emptyDescription="Restore the fictional projects to explore search, selection, and row actions."
         emptyAction={<Button size="sm" variant="outline" onClick={restoreProjects}>Restore preview projects</Button>}
-        toolbar={<span className="catalog-caption">Local data</span>}
-        selection={{ selectedIds, onSelectionChange: setSelectedIds, getRowLabel: (row) => row.name, actions: <IconButton label="Archive selected" disabled={unavailable || selectedIds.length === 0} onClick={archiveSelected}><ArchiveIcon size="sm" /></IconButton> }}
+        toolbar={<Button ref={resetRef} size="sm" variant="ghost" onClick={restoreProjects}>Reset table example</Button>}
+        selection={{ selectedIds, onSelectionChange: setSelectedIds, getRowLabel: (row) => row.name, actions: <Button size="sm" variant="outline" startIcon={<ArchiveIcon size="sm" />} disabled={unavailable || selectedIds.length === 0} onClick={archiveSelected}>Archive selected</Button> }}
       />
       <p className="table-preview-result" role="status" aria-label="Archive result" aria-atomic="true">{archiveResult}</p>
       <section className="table-preview-review" aria-label="Project review">
-        <h4 ref={reviewHeadingRef} tabIndex={-1}>{reviewProject ? `Review ${reviewProject.name}` : "Project review"}</h4>
+        <h3 ref={reviewHeadingRef} tabIndex={-1}>{reviewProject ? `Review ${reviewProject.name}` : "Project review"}</h3>
         {reviewProject ? <>
           <p>{reviewProject.summary}</p>
           <dl><div><dt>Owner</dt><dd>{reviewProject.owner}</dd></div><div><dt>Members</dt><dd>{reviewProject.members}</dd></div><div><dt>Status</dt><dd>{reviewProject.status}</dd></div></dl>
           <div><IconButton label="Close project review" onClick={closeReview}><XIcon size="sm" /></IconButton></div>
         </> : <p>Choose Review beside a project to inspect its details here.</p>}
+      </section>
+      <section className="table-preview-options">
+        <h3>Preview options</h3>
+        <div className="table-preview-settings">
+          <div className="table-preview-field"><Label htmlFor="table-preview-state">Preview state</Label><Select id="table-preview-state" value={state} options={stateOptions} onValueChange={(value) => { const next = states.find((item) => item === value); if (next) setState(next); }} /></div>
+          <div className="table-preview-field"><Label htmlFor="table-preview-density">Table density</Label><Select id="table-preview-density" value={density} options={densityOptions} onValueChange={(value) => { if (value === "default" || value === "compact") setDensity(value); }} /></div>
+          <div className="table-preview-field"><Label htmlFor="table-preview-text">Cell text</Label><Select id="table-preview-text" value={cellText} options={textOptions} onValueChange={(value) => { if (value === "wrap" || value === "truncate") setCellText(value); }} /></div>
+        </div>
+        <p>Changes to these sample projects stay in this preview.</p>
       </section>
     </section>
   );

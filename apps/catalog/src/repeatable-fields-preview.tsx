@@ -62,7 +62,7 @@ export function RepeatableFieldsPreview() {
       return;
     }
     const values = new FormData(event.currentTarget);
-    setSubmitted(`${contacts.length} contacts ready: ${contacts.map(contact => values.get(`contacts[${contact.id}][name]`)).join(", ")}.`);
+    setSubmitted(`${contacts.length} ${contacts.length === 1 ? "contact" : "contacts"} ready: ${contacts.map(contact => values.get(`contacts[${contact.id}][name]`)).join(", ")}.`);
   }
 
   return <div className="forms-preview forms-preview-stack">
@@ -86,7 +86,7 @@ export function RepeatableFieldsPreview() {
       <p className="forms-preview-note" role="status">{submitted}</p>
     </form>
     <section className="forms-preview-stack forms-preview-secondary" aria-label="Repeatable field examples">
-      <header className="forms-preview-header"><h4>Try other states</h4><p>Delay or reject a change to check how the form recovers.</p></header>
+      <header className="forms-preview-header"><h4>Contact list updates</h4><p>Delay or reject a change, then add or remove a contact.</p></header>
       <SelectField label="Update behavior" value={behavior} onValueChange={setBehavior} disabled={pending} options={[
         { value: "immediate", label: "Apply changes" }, { value: "delayed", label: "Delay changes" }, { value: "reject", label: "Reject changes" },
       ]} />

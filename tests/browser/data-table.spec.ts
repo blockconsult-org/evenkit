@@ -81,7 +81,9 @@ test("wrapped cells, overflow tooltips, and row actions stay usable at narrow wi
   await expect(details.getByRole("heading", { name: "Review Research library" })).toBeFocused();
   await expect(details).toContainText("Nora Patel");
   await details.getByRole("button", { name: "Close project review" }).click();
-  await expect(page.getByRole("button", { name: "Reset table example" })).toBeFocused();
+  await expect(review).toBeFocused();
+  // Start the narrow keyboard check outside the row so focusing Review must reveal the column.
+  await table.getByRole("searchbox", { name: "Search projects" }).focus();
 
   for (const width of [360, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });

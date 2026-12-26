@@ -126,11 +126,11 @@ export function FilePreview({ file, onRefresh, variant = "default", showActions 
         });
       }
     }}>
-    {!thumbnail ? <div className="pk-file-preview-header"><span className="pk-file-preview-icon" aria-hidden="true"><FileTextIcon /></span><div><strong>{file.name}</strong><span>{typeLabel}</span></div></div> : null}
+    {!thumbnail ? <div className="pk-file-preview-header"><span className="pk-file-preview-icon" aria-hidden="true"><FileTextIcon /></span><div><strong><bdi>{file.name}</bdi></strong><span>{typeLabel}</span></div></div> : null}
     <div className="pk-file-preview-stage" data-kind={kind}>
       {state === "loading" ? <div className="pk-file-preview-placeholder" role="status" tabIndex={thumbnail ? undefined : 0}><Spinner aria-hidden="true" /><span>{thumbnail ? labels.loading : preview?.status === "loading" && preview.message ? preview.message : labels.loadingFile(file.name)}</span></div>
-        : state === "ready" && kind === "image" && url ? <Image key={`${file.id}:${url}`} src={url} alt={file.name} fit="contain" loading="eager" fallback={thumbnail ? labels.unavailable : labels.imageUnavailable} retryable={!thumbnail} retryLabel={labels.retry(file.name)} {...(!thumbnail && onRefresh ? { onRetry: refresh } : {})} />
-          : state === "ready" && kind === "text" && text !== undefined ? <div className="pk-file-preview-text"><pre tabIndex={thumbnail ? undefined : 0} role={thumbnail ? undefined : "region"} aria-label={thumbnail ? undefined : labels.text(file.name)}>{text.slice(0, thumbnail ? 240 : textLimit)}</pre>{!thumbnail && text.length > textLimit ? <p>{labels.truncated(textLimit, locale)}</p> : null}</div>
+        : state === "ready" && kind === "image" && url ? <Image key={`${file.id}:${url}`} src={url} alt={file.name} fit="contain" loading="eager" fallback={thumbnail || !showActions || !hasActions ? labels.unavailable : labels.imageUnavailable} retryable={!thumbnail} retryLabel={labels.retry(file.name)} {...(!thumbnail && onRefresh ? { onRetry: refresh } : {})} />
+          : state === "ready" && kind === "text" && text !== undefined ? <div className="pk-file-preview-text"><pre dir="auto" tabIndex={thumbnail ? undefined : 0} role={thumbnail ? undefined : "region"} aria-label={thumbnail ? undefined : labels.text(file.name)}>{text.slice(0, thumbnail ? 240 : textLimit)}</pre>{!thumbnail && text.length > textLimit ? <p>{labels.truncated(textLimit, locale)}</p> : null}</div>
             : thumbnail ? <div className="pk-file-preview-summary"><FileTextIcon aria-hidden="true" /><strong>{typeLabel}</strong><span>{fallbackTitle}</span></div>
               : <EmptyState size="sm" tabIndex={0} role="region" aria-label={labels.status(file.name)} icon={<FileTextIcon />} title={fallbackTitle} description={<><p>{message}</p><p>{hasActions ? showActions ? labels.actionsBelow : labels.actionsInPreview : labels.requestAccess}</p></>} action={onRefresh && kind !== "unsupported" ? <Button size="sm" variant="outline" onClick={refresh} startIcon={<RotateCcwIcon />} aria-label={labels.refreshFile(file.name)}>{labels.refresh}</Button> : undefined} />}
     </div>
@@ -162,7 +162,7 @@ export function FileLightbox({ file, open, onOpenChange, onRefresh, returnFocusR
         if (target.ownerDocument.activeElement === target) { event.preventDefault(); break; }
       }
     }}>
-      <DialogHeader><DialogTitle>{file?.name ?? labels.title}</DialogTitle><DialogDescription>{file ? labels.description : labels.removed}</DialogDescription></DialogHeader>
+      <DialogHeader><DialogTitle><bdi>{file?.name ?? labels.title}</bdi></DialogTitle><DialogDescription>{file ? labels.description : labels.removed}</DialogDescription></DialogHeader>
       <DialogBody>{file ? <FilePreview file={file} {...(onRefresh ? { onRefresh } : {})} /> : <EmptyState size="sm" title={labels.unavailable} description={labels.chooseAnother} />}</DialogBody>
       <DialogFooter><DialogClose asChild><Button variant="outline">{labels.dismiss}</Button></DialogClose></DialogFooter>
     </DialogContent>

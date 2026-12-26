@@ -42,7 +42,8 @@ test("icon reference combines aliases and categories, copies imports, and preser
   });
   await copy.press("Enter");
   await expect(trash.getByRole("status")).toContainText("Copy is unavailable.");
-  await expect(trash).toContainText(namedImport);
+  await expect(trash.locator("details")).toHaveAttribute("open", "");
+  await expect(trash.getByText(namedImport, { exact: true })).toBeVisible();
 
   await choose(page, "Icon category", "Appearance");
   await expect(gallery.locator("[data-icon]")).toHaveCount(0);

@@ -116,7 +116,7 @@ export function TeamForm({ onSubmit }: { onSubmit: (data: FormData) => void }) {
   },
   {
     id: "form-actions", name: "Form actions and unsaved changes", group: "Compositions", inventoryIds: ["C15"],
-    description: "Compose save, cancel, and reset actions with explicit dirty state and dismissal recovery.",
+    description: "Save a draft, cancel a pending request, or confirm that unsaved changes can be discarded.",
     tags: ["form", "actions", "dirty", "unsaved", "save", "cancel", "reset", "C15"],
     source: "Original kit form recipe · host-owned submission and navigation", sourceUrl: "https://ui.shadcn.com/docs/components/radix/field",
     usage: `${styles}import { useRef, useState } from "react";

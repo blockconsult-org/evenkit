@@ -10,8 +10,8 @@ export const defaultAvatarUploadLabels = {
   unavailablePreview: (kind: AvatarKind) => `${kind === "logo" ? "Logo" : "Avatar"} preview unavailable`,
   initials: (name: string, removed: boolean) => `${name}: ${removed ? "image marked for removal" : "image preview unavailable; showing initials"}`,
   caption: (kind: AvatarKind, state: "removed" | "selected" | "saved" | "initials") => state === "removed" ? "Removal preview" : state === "selected" ? `Selected ${kind}` : state === "saved" ? `Current ${kind}` : "Initials preview",
-  removalPending: "The saved image will be removed when you save.", selectionRemoved: "Selected image removed. Undo to restore it.", selectionPending: "Selected image. Save to apply it.",
-  expired: "This preview has expired. Your saved image is unchanged.", unavailable: "The saved image is unavailable. You can replace or remove it.", current: "Current saved image", empty: "No image saved. Your initials are shown.",
+  removalPending: "The saved image will be removed when you save.", selectionRemoved: "Selected image removed. Undo to restore it.", selectionPending: "Save to apply this image.",
+  expired: "This preview has expired. Your saved image is unchanged.", unavailable: "The saved image is unavailable. You can replace or remove it.", current: "Removing the image will show initials.", empty: "No image saved. Your initials are shown.",
   choose: (kind: AvatarKind) => `Choose ${kind}`, replace: (kind: AvatarKind) => `Replace ${kind}`, hint: (size: string) => `PNG, JPEG, WebP, GIF or AVIF. Up to ${size}.`, selected: "Selected image", ready: "Ready to save",
   undo: "Undo removal", remove: (kind: AvatarKind) => `Remove ${kind}`, refresh: "Refresh preview", cancelled: "Save cancelled. Your changes are still here.",
   unconfirmed: "The saved image could not be confirmed. Refresh your account before retrying.", failed: "The image could not be saved. Your changes are still here.",
@@ -176,10 +176,10 @@ function AvatarUploadForm({ ownerId, name, value, kind = "avatar", maxBytes = 5 
             chooseLabel={saved || selected ? labels.replace(kind) : labels.choose(kind)}
             hint={labels.hint(formatFileSize(maxBytes, { base: 1024 }))}
             onFilesSelected={({ accepted }) => { const next = accepted[0]; if (next) { setDraft({ kind: "replace", file: next }); setBeforeRemoval(null); clearFeedback(); } }} />
-          {selected ? <ul className="pk-avatar-upload-files" aria-label={labels.selected}><FileRow name={selected.name} sizeBytes={selected.size} fileType={selected.type} state="ready" message={labels.ready} /></ul> : null}
+          {selected ? <ul className="pk-avatar-upload-files" aria-label={labels.selected}><FileRow name={selected.name} sizeBytes={selected.size} fileType={selected.type} state="ready" labels={{ state: () => labels.ready }} /></ul> : null}
           <div className="pk-avatar-upload-actions">
-            {removed ? <IconButton ref={undo} label={labels.undo} size="sm" variant="outline" disabled={pending || disabled} onClick={() => { setDraft(beforeRemoval); setBeforeRemoval(null); clearFeedback(); focusAfterChange.current = "picker"; }}><Undo2Icon size="sm" /></IconButton> : saved || selected ? <IconButton label={labels.remove(kind)} size="sm" variant="ghost" disabled={pending || disabled} onClick={remove}><TrashIcon size="sm" /></IconButton> : null}
-            {!selected && saved && !removed && onRefreshPreview ? <IconButton label={labels.refresh} size="sm" variant="ghost" disabled={pending || disabled} onClick={onRefreshPreview}><RotateCcwIcon size="sm" /></IconButton> : null}
+            {removed ? <Button ref={undo} startIcon={<Undo2Icon size="sm" />} size="sm" variant="outline" disabled={pending || disabled} onClick={() => { setDraft(beforeRemoval); setBeforeRemoval(null); clearFeedback(); focusAfterChange.current = "picker"; }}>{labels.undo}</Button> : saved || selected ? <Button startIcon={<TrashIcon size="sm" />} size="sm" variant="ghost" disabled={pending || disabled} onClick={remove}>{labels.remove(kind)}</Button> : null}
+            {!selected && saved && !removed && onRefreshPreview ? <Button startIcon={<RotateCcwIcon size="sm" />} size="sm" variant="ghost" disabled={pending || disabled} onClick={onRefreshPreview}>{labels.refresh}</Button> : null}
           </div>
         </div>
       </div>

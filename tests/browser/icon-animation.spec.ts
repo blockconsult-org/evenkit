@@ -87,6 +87,7 @@ test("every catalog icon stays still at rest, animates its artwork, and resets o
   await expect(page.locator(".icon-card")).toHaveCount(Object.keys(kit).filter(name => name.endsWith("Icon")).length);
   const result = await page.locator(".icon-gallery").evaluate(async gallery => {
     const cards = [...gallery.querySelectorAll<HTMLElement>(".icon-card")];
+    const triggers = cards.map(card => card.querySelector("summary")!);
     const icons = cards.map(card => card.querySelector<SVGSVGElement>(".icon-card-sample svg")!);
     const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
     const snapshot = (svg: SVGSVGElement) => JSON.stringify([...svg.querySelectorAll("*")].map(element => {
@@ -100,13 +101,13 @@ test("every catalog icon stays still at rest, animates its artwork, and resets o
     const before = icons.map(snapshot);
     for (let i = 0; i < 8; i++) await frame();
     const movingAtRest = cards.filter((_, index) => snapshot(icons[index]!) !== before[index]).map(card => card.dataset.icon);
-    cards.forEach(card => card.dispatchEvent(new PointerEvent("pointerenter", { pointerType: "mouse" })));
+    triggers.forEach(trigger => trigger.dispatchEvent(new PointerEvent("pointerenter", { pointerType: "mouse" })));
     const changed = new Set<number>();
     for (let i = 0; i < 50; i++) {
       await frame();
       icons.forEach((icon, index) => { if (snapshot(icon) !== before[index]) changed.add(index); });
     }
-    cards.forEach(card => card.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" })));
+    triggers.forEach(trigger => trigger.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" })));
     await frame();
     await frame();
     return {

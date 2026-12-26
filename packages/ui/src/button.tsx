@@ -27,11 +27,14 @@ export interface ButtonProps extends ComponentPropsWithoutRef<"button">, ButtonA
 }
 
 function ButtonContent({ children, startIcon, endIcon, shape }: Pick<ButtonAppearanceProps, "startIcon" | "endIcon" | "shape"> & { children: ReactNode }) {
+  const trailing = endIcon ? <span className="pk-button-icon" aria-hidden="true">{endIcon}</span> : null;
+  const inlineEnd = trailing && typeof children === "string" && shape !== "icon";
   return (
     <span className="pk-button-label" aria-hidden={shape === "icon" || undefined}>
       {startIcon ? <span className="pk-button-icon" aria-hidden="true">{startIcon}</span> : null}
-      <span className="pk-button-text">{children}</span>
-      {endIcon ? <span className="pk-button-icon" aria-hidden="true">{endIcon}</span> : null}
+      {inlineEnd ? (
+        <span className="pk-button-text pk-button-inline-end" dir="auto">{children}{trailing}</span>
+      ) : <><span className="pk-button-text">{children}</span>{trailing}</>}
     </span>
   );
 }

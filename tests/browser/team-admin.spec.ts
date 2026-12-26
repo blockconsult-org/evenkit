@@ -60,8 +60,11 @@ test("invitation block connects account recovery and failure retry to the host",
 for (const focusDestination of ["outside control", "page body"] as const) test(`acceptance completion preserves focus when the user moves to the ${focusDestination}`, async ({ page }) => {
   await page.goto("/#invitation-acceptance");
   await select(page, "Simulated response", "Failure then retry");
-  await page.clock.install();
   const outside = page.getByRole("combobox", { name: "Simulated response", exact: true });
+  // Let the closed menu return focus before pausing the invitation response.
+  await expect(outside).toBeFocused();
+  await page.clock.install({ time: new Date("2026-10-25T08:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-10-25T09:00:00Z"));
   await page.getByRole("button", { name: "Accept invitation", exact: true }).click();
   await expect(page.getByRole("button", { name: "Stop waiting", exact: true })).toBeFocused();
   if (focusDestination === "outside control") await outside.focus();
@@ -83,7 +86,9 @@ test("role block preserves unknown grants through a confirmed host save", async 
   const editor = page.locator(".pk-role-editor");
   await expect(editor).toContainText("archive.legacy");
   await expect(editor.getByRole("checkbox", { name: "Read research notes", exact: true })).toBeDisabled();
+  await expect(editor.getByText("1 selected", { exact: true })).toBeVisible();
   await editor.getByRole("checkbox", { name: "Comment on research notes", exact: true }).check();
+  await expect(editor.getByText("2 selected", { exact: true })).toBeVisible();
   await editor.getByRole("button", { name: "Review changes", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Save capabilities for Reviewer?", exact: true });
   await expect(dialog).toContainText("Comment on research notes");

@@ -3,5 +3,6 @@
 .value-fields-header p { margin: var(--pk-space-2) 0 0; color: var(--pk-color-fg-muted); max-width: var(--pk-layout-prose); }
 .value-fields-secondary { padding-block-start: var(--pk-space-6); border-block-start: var(--pk-border-width-hairline) solid var(--pk-color-border); }
 .value-fields-secondary .value-fields-header > :first-child { font-size: var(--pk-font-size-base); }
-.value-fields-note { margin: 0; min-width: 0; color: var(--pk-color-fg-muted); font-size: var(--pk-font-size-xs); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.value-fields-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pk-layout-reading)), 1fr)); gap: var(--pk-space-5); }
+.value-fields-stack > .pk-button { justify-self: start; }
+.value-fields-note { margin: 0; min-width: 0; color: var(--pk-color-fg-muted); font-size: var(--pk-font-size-sm); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.value-fields-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--pk-layout-menu-min) + var(--pk-space-10))), 1fr)); gap: var(--pk-space-5); align-items: start; }

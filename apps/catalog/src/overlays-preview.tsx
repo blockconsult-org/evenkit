@@ -14,14 +14,15 @@ import "./overlays-preview.css";
 function MenuExample() {
   const [archived, setArchived] = useState(false);
   const [density, setDensity] = useState("comfortable");
-  const [message, setMessage] = useState("No action selected.");
+  const [details, setDetails] = useState(false);
+  const [message, setMessage] = useState("");
   return <div className="overlays-preview-stack">
     <div className="overlays-preview-project">
     <div className="overlays-preview-project-heading"><div><h3>Project list</h3><p>Plan the next team review.</p></div><DropdownMenu>
       <DropdownMenuTrigger asChild><Button variant="outline">Project actions</Button></DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuLabel>Project list</DropdownMenuLabel>
-        <DropdownMenuItem onSelect={() => setMessage("The project details are open in this example.")}>Open details</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => { setDetails(!details); setMessage(details ? "Details hidden." : "Showing project owners."); }}>{details ? "Hide details" : "Open details"}</DropdownMenuItem>
         <DropdownMenuItem disabled>Transfer ownership (unavailable)</DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuCheckboxItem checked={archived} onCheckedChange={value => setArchived(value === true)} onSelect={event => event.preventDefault()}>Show archived projects</DropdownMenuCheckboxItem>
@@ -39,31 +40,41 @@ function MenuExample() {
       </DropdownMenuContent>
     </DropdownMenu></div>
     <ul className="overlays-preview-project-list" data-density={density} aria-label="Sample projects">
-      <li><span>Launch review</span><span>In review</span></li>
-      <li><span>Access review</span><span>Planning</span></li>
-      {archived ? <li><span>Previous launch</span><span>Archived</span></li> : null}
+      <li><span>Launch review{details && <small>Alex Morgan</small>}</span><span>In review</span></li>
+      <li><span>Access review{details && <small>Noor Aziz</small>}</span><span>Planning</span></li>
+      {archived ? <li><span>Previous launch{details && <small>Sam Rivera</small>}</span><span>Archived</span></li> : null}
     </ul></div>
-    <p role="status">Archived projects: {archived ? "shown" : "hidden"}. Row spacing: {density}. {message}</p>
+    <p role="status" className="overlays-preview-hint">Archived projects are {archived ? "shown" : "hidden"}. Rows use {density} spacing. {message}</p>
     <div className="overlays-preview-secondary"><span>Direction and long labels</span><DropdownMenu dir="rtl"><DropdownMenuTrigger asChild><Button dir="rtl" variant="ghost">RTL actions</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuLabel>مشروع الفريق</DropdownMenuLabel><DropdownMenuItem onSelect={() => setMessage("The long RTL action was selected.")}>عرض جميع تفاصيل المشروع والملاحظات المرتبطة به للفريق</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div>
   </div>;
 }
 
-function SharingPopover({ label = "Sharing options" }: { label?: string }) {
-  const [name, setName] = useState("Review group");
-  return <Popover><PopoverTrigger asChild><Button variant="outline">{label}</Button></PopoverTrigger><PopoverContent align="start">
+function SharingPopover({ label = "Sharing options", group, onSave }: { label?: string; group: string; onSave: (name: string) => void }) {
+  const [open, setOpen] = useState(false);
+  return <Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><Button variant="outline">{label}</Button></PopoverTrigger><PopoverContent align="start">
     <div className="overlays-preview-popover-heading"><PopoverTitle>Sharing options</PopoverTitle><PopoverDescription>Name the group reviewing the launch brief.</PopoverDescription></div>
-    <TextField label="Review group" value={name} onChange={event => setName(event.target.value)} />
-    <div className="overlays-preview-popover-footer"><PopoverClose asChild><Button size="sm">Done</Button></PopoverClose></div>
+    <form className="overlays-preview-popover-form" onSubmit={event => {
+      event.preventDefault();
+      onSave(String(new FormData(event.currentTarget).get("group")).trim());
+      setOpen(false);
+    }}>
+      <TextField label="Review group" name="group" defaultValue={group} required pattern=".*\S.*" />
+      <div className="overlays-preview-popover-footer">
+        <PopoverClose asChild><Button size="sm" variant="ghost">Cancel</Button></PopoverClose>
+        <Button size="sm" type="submit">Done</Button>
+      </div>
+    </form>
   </PopoverContent></Popover>;
 }
 
 function PopoverExample() {
-  const [action, setAction] = useState("No dialog action selected.");
+  const [group, setGroup] = useState("Studio leads");
+  const [action, setAction] = useState("");
   return <div className="overlays-preview-stack">
-    <div className="overlays-preview-project"><div className="overlays-preview-project-heading"><div><h3>Launch review</h3><p>Coordinate the project review group.</p></div><SharingPopover /></div></div>
+    <div className="overlays-preview-project"><div className="overlays-preview-project-heading"><div><h3>Launch review</h3><p>Shared with {group}</p></div><SharingPopover group={group} onSave={setGroup} /></div></div>
     <div className="overlays-preview-secondary"><span>Controls inside a dialog</span><Dialog><DialogTrigger asChild><Button variant="outline">Open nested overlays</Button></DialogTrigger><DialogContent>
-      <DialogHeader><DialogTitle>Edit project access</DialogTitle><DialogDescription>Try the controls without leaving this dialog.</DialogDescription></DialogHeader>
-      <DialogBody><div className="overlays-preview-stack"><SharingPopover label="Sharing options in dialog" /><DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline">Actions in dialog</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem onSelect={() => setAction("The review link is ready.")}>Prepare review link</DropdownMenuItem></DropdownMenuContent></DropdownMenu><p role="status">{action}</p></div></DialogBody>
+      <DialogHeader><DialogTitle>Edit project access</DialogTitle><DialogDescription>Launch review is shared with {group}.</DialogDescription></DialogHeader>
+      <DialogBody><div className="overlays-preview-stack"><SharingPopover label="Sharing options in dialog" group={group} onSave={setGroup} /><DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline">Actions in dialog</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem onSelect={() => setAction("The review link is ready.")}>Prepare review link</DropdownMenuItem></DropdownMenuContent></DropdownMenu><p role="status">{action}</p></div></DialogBody>
     </DialogContent></Dialog></div>
   </div>;
 }
@@ -104,8 +115,7 @@ function ConfirmationExample() {
   return <div className="overlays-preview-stack"><div className="overlays-preview-record"><strong>Launch review</strong><span>Sample project · Demo workspace</span></div>
     <AlertDialog open={open} onOpenChange={changeOpen}>
       <AlertDialogTrigger asChild><Button variant="destructive" disabled={deleted}>Delete project</Button></AlertDialogTrigger><AlertDialogContent onCloseAutoFocus={event => { if (removed.current) { event.preventDefault(); restore.current?.focus(); } }}>
-        <AlertDialogHeader><AlertDialogTitle>Delete the sample project?</AlertDialogTitle><AlertDialogDescription>Remove Launch review from the demo workspace. Cancel keeps the project available; after deletion, you can restore the sample.</AlertDialogDescription></AlertDialogHeader>
-        <div className="overlays-preview-record"><strong>Launch review</strong><span>Sample project · Demo workspace</span></div>
+        <AlertDialogHeader><AlertDialogTitle>Delete the sample project?</AlertDialogTitle><AlertDialogDescription>This removes <strong>Launch review</strong> from the demo workspace. You can restore it after deletion.</AlertDialogDescription></AlertDialogHeader>
         {error ? <ActionMessage tone="error">{error}</ActionMessage> : null}
         <AlertDialogFooter><AlertDialogCancel ref={cancel}>Cancel deletion</AlertDialogCancel><AlertDialogAction disabled={pending} aria-busy={pending || undefined} onClick={event => { event.preventDefault(); remove(); }}>{pending ? "Deleting…" : error ? "Retry deletion" : "Confirm deletion"}</AlertDialogAction></AlertDialogFooter>
       </AlertDialogContent>

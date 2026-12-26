@@ -28,7 +28,11 @@ const recoveryOptions = [
 ] as const;
 
 const cancelledResult: PreviewResult = { status: "error", error: { message: "The preview request was cancelled." } };
-const passwordHint = "Use at least 12 characters for this preview. Your application chooses its own password policy.";
+const navigation = {
+  en: { passwordHint: "Use 12 or more characters.", forgot: "Forgot password?", needAccount: "Need an account?", signUp: "Sign up", haveAccount: "Have an account?", signIn: "Sign in", back: "Back to sign in", request: "Request another reset" },
+  de: { passwordHint: "Verwenden Sie mindestens 12 Zeichen.", forgot: "Passwort vergessen?", needAccount: "Noch kein Konto?", signUp: "Registrieren", haveAccount: "Schon ein Konto?", signIn: "Anmelden", back: "Zurück zur Anmeldung", request: "Neuen Link anfordern" },
+  ar: { passwordHint: "استخدم 12 حرفًا على الأقل.", forgot: "هل نسيت كلمة المرور؟", needAccount: "ليس لديك حساب؟", signUp: "إنشاء حساب", haveAccount: "لديك حساب؟", signIn: "تسجيل الدخول", back: "العودة إلى تسجيل الدخول", request: "طلب رابط جديد" },
+};
 
 function validatePreviewPassword(password: string) {
   return Array.from(password).length >= 12 ? undefined : "Use at least 12 characters for this preview.";
@@ -53,7 +57,8 @@ function failureResult(kind: AuthPreviewKind): PreviewResult {
   };
 }
 
-function PreviewSession({ kind, onRestart }: { kind: AuthPreviewKind; onRestart: () => void }) {
+function PreviewSession({ kind, language, onRestart }: { kind: AuthPreviewKind; language: keyof typeof navigation; onRestart: () => void }) {
+  const links = navigation[language];
   const outcomeOptions = kind === "new-password"
     ? [...baseOutcomeOptions, { value: "expired", label: "Expired link" } as const]
     : baseOutcomeOptions;
@@ -122,12 +127,12 @@ function PreviewSession({ kind, onRestart }: { kind: AuthPreviewKind; onRestart:
 
   return (
     <div className="catalog-auth-demo">
-      <p className="catalog-auth-help">Local form preview. Use fictional details; submissions do not contact an authentication service.</p>
-      <div className="catalog-auth-stage">
-        {kind === "login" && <LoginPage {...common} forgotPasswordLink={<ButtonLink href="#password-reset" variant="link">Forgot password?</ButtonLink>} footer={<span>Need an account? <a href="#signup">View signup</a></span>} />}
-        {kind === "signup" && <SignupPage {...common} validatePassword={validatePreviewPassword} passwordHint={passwordHint} footer={<span>Have an account? <a href="#login">View login</a></span>} />}
-        {kind === "password-reset" && <PasswordResetPage {...common} footer={<a href="#login">Back to login</a>} />}
-        {kind === "new-password" && <NewPasswordPage {...common} recoveryState={recoveryState} validatePassword={validatePreviewPassword} passwordHint={passwordHint} requestResetLink={<ButtonLink href="#password-reset" variant="outline">Request another reset</ButtonLink>} footer={<a href="#login">Back to login</a>} />}
+      <p className="catalog-auth-help">Use fictional details. This preview runs locally.</p>
+      <div className="catalog-auth-stage" lang={language}>
+        {kind === "login" && <LoginPage {...common} forgotPasswordLink={<ButtonLink href="#password-reset" variant="link">{links.forgot}</ButtonLink>} footer={<span>{links.needAccount} <a href="#signup">{links.signUp}</a></span>} />}
+        {kind === "signup" && <SignupPage {...common} validatePassword={validatePreviewPassword} passwordHint={links.passwordHint} footer={<span>{links.haveAccount} <a href="#login">{links.signIn}</a></span>} />}
+        {kind === "password-reset" && <PasswordResetPage {...common} footer={<a href="#login">{links.back}</a>} />}
+        {kind === "new-password" && <NewPasswordPage {...common} recoveryState={recoveryState} validatePassword={validatePreviewPassword} passwordHint={links.passwordHint} requestResetLink={<ButtonLink href="#password-reset" variant="outline">{links.request}</ButtonLink>} footer={<a href="#login">{links.back}</a>} />}
       </div>
       <div className="catalog-auth-controls">
         <div className="catalog-auth-control">
@@ -161,10 +166,10 @@ export function AuthPreview({ kind }: { kind: AuthPreviewKind }) {
   const [language, setLanguage] = useState<"en" | "de" | "ar">("en");
   return <div className="catalog-auth-demo">
     <div className="catalog-auth-controls" role="group" aria-label="Authentication language">
-      {(["en", "de", "ar"] as const).map(value => <Button key={value} variant="outline" aria-pressed={language === value} onClick={() => setLanguage(value)}>{value === "en" ? "English" : value === "de" ? "Deutsch" : "العربية"}</Button>)}
+      {(["en", "de", "ar"] as const).map(value => <Button key={value} lang={value} variant="outline" aria-pressed={language === value} onClick={() => setLanguage(value)}>{value === "en" ? "English" : value === "de" ? "Deutsch" : "العربية"}</Button>)}
     </div>
     <LocaleProvider locale={language === "de" ? "de-DE" : language === "ar" ? "ar" : "en-US"} dir={language === "ar" ? "rtl" : "ltr"} messages={authLocalizationMessages[language]}>
-      <PreviewSession key={`${kind}-${run}`} kind={kind} onRestart={() => setRun((value) => value + 1)} />
+      <PreviewSession key={`${kind}-${run}`} kind={kind} language={language} onRestart={() => setRun((value) => value + 1)} />
     </LocaleProvider>
   </div>;
 }

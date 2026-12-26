@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { LocaleDirectionProvider, useComponentLabels, useLocale, useLocaleDirection, ActivityTimeline, ArrowLeftIcon, Badge, DataList, DataListItem, IconButton, PageHeader, PencilIcon, Tabs, TabsContent, TabsList, TabsTrigger, type ActivityGroup } from "@evenkit/ui";
+import { LocaleDirectionProvider, useComponentLabels, useLocale, useLocaleDirection, ActivityTimeline, ArrowLeftIcon, Badge, Button, DataList, DataListItem, PageHeader, PencilIcon, Tabs, TabsContent, TabsList, TabsTrigger, type ActivityGroup } from "@evenkit/ui";
 import { RecordWorkflow, type WorkflowRecord, type RecordWorkflowProps } from "./record-workflow";
 
 export interface RecordDetailLabels {
@@ -49,8 +49,8 @@ export function RecordDetail({ record, metadata, activity, timeZone, locale: sup
   useLayoutEffect(() => { if (!editing && returning.current) { returning.current = false; editButton.current?.focus(); } }, [editing]);
   function closeEditor() { returning.current = true; setEditing(false); }
   return <LocaleDirectionProvider dir={dir}><section dir={dir} className="pk-record-detail" aria-label={labels.details(record.name)}>
-    <IconButton label={backLabel ?? labels.back} onClick={onBack}><ArrowLeftIcon size="sm" /></IconButton>
-    <PageHeader ref={heading} tabIndex={-1} headingAs="h2" title={record.name} description={record.notes || labels.description} metadata={<Badge dot tone={record.status === "active" ? "success" : "neutral"}>{record.status === "active" ? labels.active : labels.draft}</Badge>} actions={<><IconButton ref={editButton} label={labels.edit} variant="outline" onClick={() => { setResult(null); setEditing(true); }}><PencilIcon size="sm" /></IconButton>{actions}</>} />
+    <Button className="pk-record-back" size="sm" variant="link" startIcon={<ArrowLeftIcon size="sm" />} aria-label={backLabel ?? labels.back} onClick={onBack}>{backLabel ?? labels.back}</Button>
+    <PageHeader ref={heading} tabIndex={-1} headingAs="h2" title={record.name} description={record.notes || labels.description} metadata={<Badge dot tone={record.status === "active" ? "success" : "neutral"}>{record.status === "active" ? labels.active : labels.draft}</Badge>} actions={<><Button ref={editButton} aria-label={labels.edit} startIcon={<PencilIcon size="sm" />} variant="outline" onClick={() => { setResult(null); setEditing(true); }}>{labels.edit}</Button>{actions}</>} />
     <Tabs defaultValue="overview">
       <TabsList aria-label={labels.sections}><TabsTrigger value="overview">{labels.overview}</TabsTrigger><TabsTrigger value="activity">{labels.activity}</TabsTrigger></TabsList>
       <TabsContent value="overview"><DataList>{metadata.map(item => <DataListItem key={item.id} term={item.label}>{item.value ?? labels.missing}</DataListItem>)}</DataList></TabsContent>

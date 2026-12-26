@@ -18,7 +18,7 @@ export function FormIntegrationPreview() {
     return result;
   }
   return <Stack gap="6" className="forms-preview">
-    <header className="forms-preview-header"><h3>Profile settings</h3><p>Update your profile and contact email addresses.</p></header>
+    <header className="forms-preview-header"><h3>Profile settings</h3><p>Choose your role and up to four addresses for project updates.</p></header>
     <ProfileForm onSave={save} />
     <section className="forms-preview-secondary forms-preview-stack" aria-label="Profile save scenarios">
       <SelectField label="Form save outcome" value={outcome} onValueChange={setOutcome} options={[

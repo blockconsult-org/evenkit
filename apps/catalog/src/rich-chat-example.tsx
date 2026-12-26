@@ -3,7 +3,7 @@
 import "@evenkit/tokens/css";
 import "@evenkit/ui/css";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button, ChatPanel, ChatWidget, CodeBlock, useUploadQueue, type ChatAttachment, type ChatMessage, type ChatPanelProps, type ChatStatus, type UploadTransport } from "@evenkit/ui";
+import { Button, ChatPanel, ChatWidget, CodeBlock, useUploadQueue, type ChatAttachment, type ChatMessage, type ChatPanelProps, type ChatStatus, type UploadRejection, type UploadTransport } from "@evenkit/ui";
 
 const answer = [
   "## Release notes",
@@ -24,11 +24,13 @@ const answer = [
   "",
   "### Example",
   "",
+  "Raw HTML stays text: <strong>this is not an HTML element</strong>.",
+  "",
   "```tsx",
   "const message = { id: 'release', role: 'assistant', format: 'markdown', content: 'A long line stays inside this code block, so it does not widen the conversation or move the composer outside the panel.' };",
   "```",
   "",
-  "Raw HTML stays text: <strong>this is not an HTML element</strong>.",
+  "The previous draft is unavailable. Attach a new copy to continue the review."
 ].join("\n");
 
 const initialMessages: ChatMessage[] = [
@@ -50,7 +52,7 @@ export function RichChatExample() {
   const [value, setValue] = useState("");
   const [status, setStatus] = useState<ChatStatus>("idle");
   const [failNext, setFailNext] = useState(false);
-  const [sampleMessage, setSampleMessage] = useState("");
+  const [sampleErrors, setSampleErrors] = useState<readonly UploadRejection[]>([]);
   const [rtl, setRtl] = useState(false);
   const fail = useRef(false);
   const objectUrls = useRef(new Map<string, { file: File; sent: boolean }>());
@@ -140,19 +142,22 @@ export function RichChatExample() {
     queue.clearCompleted();
   }
 
+  const sampleMessage = sampleErrors.filter(error => error.reason === "limit"
+    ? queue.items.length >= queue.maxFiles
+    : queue.items.some(item => item.file.name === error.file.name)).map(error => error.message).join(" ");
   function addSamples() {
     const png = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAE0lEQVR4nGNoaGg4cOAAAxADWQA0jgeBf6FdDQAAAABJRU5ErkJggg=="), character => character.charCodeAt(0));
     const result = queue.addFiles([
       new File(["Review the release notes."], "Review notes.txt", { type: "text/plain", lastModified: 1 }),
       new File([png], "Sample image.png", { type: "image/png", lastModified: 1 }),
     ]);
-    setSampleMessage(result.rejected.length ? result.rejected.map(item => item.message).join(" ") : "Two sample files added.");
+    setSampleErrors(result.rejected);
   }
 
   const chat: ChatPanelProps = {
     messages, value, onValueChange: setValue, onSend: send, status, onStop: stop,
     dir: rtl ? "rtl" : "ltr",
-    attachments: { queue, label: "Attach files", accept: "image/png,image/jpeg,image/webp,.pdf,.txt", maxBytes: 5 * 1024 * 1024, hint: "Up to 4 files, 5 MB each. PNG, JPEG, WebP, PDF or text." },
+    attachments: { queue, label: "Attach files", accept: "image/png,image/jpeg,image/webp,.pdf,.txt", maxBytes: 5 * 1024 * 1024, hint: "Up to 4 files, 5 MiB each. PNG, JPEG, WebP, PDF or text." },
   };
 
   return <div className="rich-chat-example">
@@ -177,27 +182,30 @@ export function RichChatExample() {
       .rich-chat-example-control-group h4 { font-size: var(--pk-font-size-sm); }
       .rich-chat-example-control-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pk-space-2); }
       .rich-chat-example-controls .rich-chat-example-status { flex-basis: 100%; margin: 0; color: var(--pk-color-fg); }
+      .rich-chat-example-control-actions .pk-button[aria-pressed="true"] { color: var(--pk-color-accent); background: var(--pk-color-accent-soft); }
       .rich-chat-example-controls .pk-chat-launcher {
         position: static; inset: auto; max-inline-size: 100%; --pk-button-height: var(--pk-control-height-sm);
         padding: var(--pk-space-1) var(--pk-control-padding-x-sm); border-radius: var(--pk-radius-sm); font-size: var(--pk-font-size-sm); box-shadow: var(--pk-shadow-none);
+      }
+      @media (max-width: 639px), (pointer: coarse) {
+        .rich-chat-example-controls .pk-chat-launcher { --pk-button-height: var(--pk-layout-touch); }
       }
       .rich-chat-example-specimen { display: grid; gap: var(--pk-space-3); min-inline-size: 0; padding-block-start: var(--pk-space-2); }
       .rich-chat-example-specimen h3 { font-size: var(--pk-font-size-base); }
       .rich-chat-example-specimen > p { margin: calc(var(--pk-space-2) * -1) 0 0; }
     `}</style>
     <header className="rich-chat-example-intro">
-      <div><h3>Project review</h3><p>Read the response, inspect its sources, then add your files.</p></div>
+      <div><h3>Project review</h3><p>Scroll up for the release notes or open a source to check the draft.</p></div>
       <Button size="sm" disabled={busy} onClick={streamReply}>Stream rich reply</Button>
     </header>
     <ChatPanel {...chat} title="Research assistant" className="rich-chat-example-panel" />
     <section className="rich-chat-example-controls" aria-label="Preview controls">
       <div className="rich-chat-example-control-group">
-        <div><h4>Try attachments</h4><p>Files stay in this browser. Send with an empty draft to send files alone.</p></div>
+        <div><h4>Try attachments</h4><p>Attach files with or without a message. Files stay in this browser.</p></div>
         <div className="rich-chat-example-control-actions" role="group" aria-label="Attachment preview controls">
           <Button size="sm" variant="outline" disabled={busy} onClick={addSamples}>Add sample files</Button>
           <Button size="sm" variant="ghost" aria-pressed={failNext} disabled={busy} onClick={() => { fail.current = !failNext; setFailNext(!failNext); }}>Fail next upload</Button>
         </div>
-        <p>Turn on “Fail next upload” before adding files to try recovery.</p>
       </div>
       <div className="rich-chat-example-control-group">
         <div><h4>Try another view</h4><p>The floating widget shares this conversation and draft.</p></div>

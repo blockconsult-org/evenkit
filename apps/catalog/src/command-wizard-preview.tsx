@@ -26,7 +26,7 @@ function CommandsExample() {
     { id: "projects", label: "Project directory", description: "Browse the current project list", group: "Destinations", href: "#data-table", icon: <SearchIcon size="sm" /> },
     { id: "calendar", label: "Calendar", description: "Plan dates and reporting periods", group: "Destinations", href: "#calendar" },
     { id: "admin", label: "Workspace administration", description: "Available to workspace administrators", group: "Destinations", href: "#workspace-switcher", disabled: true },
-    { id: "create", label: "New project", description: "Open a project form", group: "Actions", onAction: () => setProjectOpen(true) },
+    { id: "create", label: "New project", description: "Open a project form", onAction: () => setProjectOpen(true) },
     { id: "copy", label: "Prepare project report", description: "Create a report in this local preview", onAction: () => setMessage("Project report prepared in this preview.") },
   ], []);
   const search = useCallback<CommandSearch>(async (query, { signal }) => {
@@ -42,10 +42,27 @@ function CommandsExample() {
     return commands.filter(command => `${command.label} ${command.description ?? ""}`.toLowerCase().includes(needle));
   }, [commands]);
   return <div className="command-wizard-preview">
-    <div className="command-preview-intro"><div className="command-preview-symbol"><SearchIcon size="lg" /></div><h3>Find your next destination</h3><p>Search project pages and run workspace actions.</p><Button startIcon={<SearchIcon size="sm" />} onClick={() => setOpen(true)}>Open search</Button><p className="command-preview-shortcut">Or press <Kbd>Ctrl / ⌘ K</Kbd> outside a text field.</p></div>
+    <div className="command-preview-intro">
+      <Button startIcon={<SearchIcon size="sm" />} onClick={() => setOpen(true)}>Open search</Button>
+      <p className="command-preview-shortcut">Or press <Kbd>Ctrl / ⌘ K</Kbd> outside a text field.</p>
+      <p>Search for “project” to open the directory, start a project or prepare a report.</p>
+    </div>
     <p role="status" className="command-preview-note">{message}</p>
     <CommandPalette open={open} onOpenChange={setOpen} search={search} />
-    <Dialog open={projectOpen} onOpenChange={setProjectOpen}><DialogContent><DialogHeader><DialogTitle>New project</DialogTitle><DialogDescription>Choose a name for this local project.</DialogDescription></DialogHeader><DialogBody><TextField label="Project name" autoComplete="off" /></DialogBody></DialogContent></Dialog>
+    <Dialog open={projectOpen} onOpenChange={setProjectOpen}><DialogContent>
+      <DialogHeader><DialogTitle>New project</DialogTitle><DialogDescription>Choose a name for this local project.</DialogDescription></DialogHeader>
+      <DialogBody>
+        <form className="command-preview-form" onSubmit={event => {
+          event.preventDefault();
+          const projectName = String(new FormData(event.currentTarget).get("name")).trim();
+          setMessage(`Created “${projectName}” in this preview.`);
+          setProjectOpen(false);
+        }}>
+          <TextField label="Project name" name="name" required pattern=".*\S.*" autoComplete="off" />
+          <Button type="submit">Create project</Button>
+        </form>
+      </DialogBody>
+    </DialogContent></Dialog>
     <section className="command-preview-options"><h3>Preview options</h3><Checkbox label="Fail the next search" checked={failNext} onCheckedChange={value => { failure.current = value === true; setFailNext(value === true); }} /><Checkbox label="Fail with default feedback" checked={failDefault} onCheckedChange={value => { defaultFailure.current = value === true; setFailDefault(value === true); }} /><TextField label="Notes" placeholder="The search shortcut leaves text fields alone." /><Button variant="outline" onClick={() => setProjectOpen(true)}>Open project form</Button><output className="command-preview-request-count" aria-label="Command request count">{requests}</output></section>
   </div>;
 }

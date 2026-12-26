@@ -140,3 +140,22 @@ test("mobile document selection transfers focus and returns to the selected tree
   await expect(release).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test("the document tree follows its available pane width inside a wide desktop page", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/#document-workspace");
+  const workspace = page.locator(".pk-document-workspace");
+  const resize = workspace.getByRole("separator", { name: "Resize document navigation" });
+  await expect(resize).toBeVisible();
+  await workspace.evaluate(element => { element.style.width = "430px"; element.setAttribute("dir", "rtl"); });
+  await expect(resize).toBeHidden();
+  const release = workspace.getByRole("treeitem", { name: "Release notes", exact: true });
+  expect(await release.locator(".pk-tree-label").evaluate(label => label.clientWidth)).toBeGreaterThan(200);
+  await release.press("Enter");
+  await expect(workspace.locator(".pk-document-workspace-detail")).toBeFocused();
+  await workspace.getByRole("button", { name: "Back to folders" }).click();
+  await expect(release).toBeFocused();
+  await workspace.evaluate(element => { element.style.width = ""; });
+  await expect(resize).toBeVisible();
+  await expect(release).toBeFocused();
+});

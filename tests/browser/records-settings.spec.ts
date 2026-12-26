@@ -16,8 +16,14 @@ test("list detail edit retains the selected record and restores focus", async ({
   await expect(dialog).toBeHidden();
   const updated = page.getByRole("region", { name: "Meridian launch details", exact: true });
   await expect(updated.getByRole("button", { name: "Edit project", exact: true })).toBeFocused();
+  await expect(updated).toContainText("updated Meridian launch");
   await updated.getByRole("button", { name: "Back to projects", exact: true }).click();
   await expect(page.getByRole("button", { name: "View Meridian launch", exact: true })).toBeFocused();
+  await page.getByRole("button", { name: "View Aster research", exact: true }).click();
+  const aster = page.getByRole("region", { name: "Aster research details", exact: true });
+  await aster.getByRole("tab", { name: "Activity", exact: true }).click();
+  await expect(aster).toContainText("No activity yet.");
+  await expect(aster).not.toContainText("Meridian launch");
 });
 
 test("workspace switching searches, retries and cancels without changing context", async ({ page }) => {
@@ -27,6 +33,12 @@ test("workspace switching searches, retries and cancels without changing context
   const popup = page.getByRole("dialog", { name: "Switch workspace", exact: true });
   await expect(popup.getByRole("button", { name: /Cedar Archive/ })).toBeDisabled();
   const search = popup.getByRole("searchbox", { name: "Find a workspace", exact: true });
+  await popup.getByRole("button", { name: /Meridian Studio/ }).press("Enter");
+  await expect(popup).toBeHidden();
+  const current = page.getByRole("button", { name: "Switch workspace: Meridian Studio", exact: true });
+  await expect(current).toBeFocused();
+  await current.press("Enter");
+  await expect(search).toBeFocused();
   await search.fill("Aster");
   const compositionWasPrevented = await search.evaluate(element => {
     const event = new KeyboardEvent("keydown", { key: "ArrowDown", isComposing: true, bubbles: true, cancelable: true });
@@ -58,6 +70,11 @@ test("workspace switching searches, retries and cancels without changing context
 test("profile failures keep drafts and cancelled saves cannot replace saved values", async ({ page }) => {
   await page.goto("/#profile-settings");
   const form = page.getByRole("form", { name: "Profile settings", exact: true });
+  const name = form.getByRole("textbox", { name: "Full name", exact: true });
+  await name.fill("");
+  await form.getByRole("button", { name: "Save profile", exact: true }).click();
+  await expect(name).toBeFocused();
+  await expect(name).toHaveAccessibleDescription("Enter your name.");
   await page.getByRole("checkbox", { name: "Fail the next save" }).check();
   await form.getByRole("textbox", { name: "Full name", exact: true }).fill("Alex Rivera");
   await form.getByRole("button", { name: "Save profile", exact: true }).click();
@@ -71,6 +88,8 @@ test("profile failures keep drafts and cancelled saves cannot replace saved valu
   await form.getByRole("button", { name: "Save profile", exact: true }).click();
   await form.getByRole("button", { name: "Cancel save", exact: true }).click();
   await page.clock.fastForward(3000);
+  await expect(form.getByRole("textbox", { name: "Full name", exact: true })).toHaveValue("Cancelled name");
+  await expect(form.getByRole("status")).toContainText("Save cancelled.");
   await form.getByRole("button", { name: "Reset changes", exact: true }).click();
   await expect(form.getByRole("textbox", { name: "Full name", exact: true })).toHaveValue("Alex Rivera");
 });
@@ -82,7 +101,14 @@ test("settings preserve profile drafts and restore mode, density and locale", as
   await page.getByRole("textbox", { name: "Full name", exact: true }).fill("Draft name");
   await nav.getByRole("button", { name: "Appearance", exact: true }).click();
   const sample = page.locator(".account-appearance-sample");
-  const primary = sample.getByRole("button", { name: "Primary action", exact: true });
+  const primary = sample.getByRole("button", { name: "Add €100", exact: true });
+  const reset = sample.getByRole("button", { name: "Reset budget", exact: true });
+  await expect(reset).toBeDisabled();
+  await primary.press("Enter");
+  await expect(sample).toContainText("€1,334.50");
+  await reset.press("Enter");
+  await expect(sample).toContainText("€1,234.50");
+  await expect(primary).toBeFocused();
   const rgb = (hex: string) => `rgb(${[1, 3, 5].map(start => Number.parseInt(hex.slice(start, start + 2), 16)).join(", ")})`;
   await expect(sample).toHaveCSS("background-color", rgb(themes.neutral.modes.light.surface));
   await expect(primary).toHaveCSS("background-color", rgb(themes.neutral.modes.light.accent));

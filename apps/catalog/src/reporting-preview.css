@@ -1,4 +1,5 @@
 .reporting-preview { display: grid; gap: var(--pk-space-8); min-inline-size: 0; }
+.reporting-preview :where(.pk-page-header-description, .reporting-preview-note):dir(rtl) { unicode-bidi: plaintext; text-align: right; }
 .reporting-preview-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--pk-space-2) var(--pk-space-4); }
 .reporting-preview-heading h3 { margin: 0; font-size: var(--pk-font-size-lg); font-weight: var(--pk-font-weight-semibold); }
 .reporting-preview-heading p { margin: 0; color: var(--pk-color-fg-muted); font-size: var(--pk-font-size-sm); }

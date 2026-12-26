@@ -120,7 +120,7 @@ Open [localhost:5396/dashboard](http://localhost:5396/dashboard). The demo runs 
 | Start here | Guides |
 | :--- | :--- |
 | **Component integration** | [Package installation and API examples](docs/component-guide.md) · [Compatibility](docs/compatibility.md) |
-| **Design and interaction** | [Tokens and themes](packages/tokens/README.md) · [Icons](docs/icons.md) · [Forms](docs/form-controls.md) · [Navigation](docs/navigation.md) · [Overlays](docs/overlays.md) |
+| **Design and interaction** | [Component review](docs/component-design-passes.md) · [Tokens and themes](packages/tokens/README.md) · [Icons](docs/icons.md) · [Forms](docs/form-controls.md) · [Navigation](docs/navigation.md) · [Overlays](docs/overlays.md) |
 | **Data and files** | [Remote tables](docs/remote-tables.md) · [Records and settings](docs/records-settings.md) · [Uploads](docs/uploads.md) · [Document libraries](docs/document-library.md) |
 | **Compositions** | [Chat](docs/chat.md) · [Rich chat](docs/rich-chat.md) · [Reporting](docs/reporting.md) · [Team administration](docs/team-administration.md) · [Website blocks](docs/website-blocks.md) |
 | **Application setup** | [Admin starter](docs/admin-starter.md) · [Authentication adapter](docs/auth-adapter.md) · [Block registry](docs/block-registry.md) |

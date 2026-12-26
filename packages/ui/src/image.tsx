@@ -54,9 +54,9 @@ function ImageFrame({ src, alt, aspectRatio = 4 / 3, fit = "cover", fallback, re
       if (forwardedRef) forwardedRef.current = node;
     }} src={src} alt={alt} loading={loading} className="pk-image-content" onLoad={event => { if (retry.current === event.currentTarget.ownerDocument.activeElement) frame.current?.focus(); setState("loaded"); onLoad?.(event); }} onError={event => { setState("error"); onError?.(event); }} />
     {state === "loading" ? <span className="pk-image-loading" aria-hidden="true"><Spinner size="sm" /></span> : null}
-    {state === "error" || (attempt > 0 && state === "loading") ? <div className="pk-image-fallback">
-      <span role={alt ? "img" : undefined} aria-label={alt || undefined} aria-hidden={!alt || undefined}><FileTextIcon aria-hidden="true" /><span>{fallback === undefined ? labels.unavailable : fallback}</span></span>
-      {retryable ? <IconButton ref={setRetry} label={retryLabel ?? labels.retry} variant="outline" aria-disabled={state === "loading" || undefined} onClick={() => { if (state === "loading") return; frame.current?.focus(); setState("loading"); setAttempt(value => value + 1); onRetry?.(); }}><RotateCcwIcon size="sm" /></IconButton> : null}
+    {state === "error" ? <div className="pk-image-fallback">
+      <span role={alt ? "img" : undefined} aria-label={alt || undefined} aria-hidden={!alt || undefined}><FileTextIcon aria-hidden="true" />{fallback !== null && <span>{fallback === undefined ? labels.unavailable : fallback}</span>}</span>
+      {retryable ? <IconButton ref={setRetry} label={retryLabel ?? labels.retry} variant="outline" onClick={() => { frame.current?.focus(); setState("loading"); setAttempt(value => value + 1); onRetry?.(); }}><RotateCcwIcon size="sm" /></IconButton> : null}
     </div> : null}
   </div></LocaleDirectionProvider>;
 }

@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Button, Checkbox, FormErrorSummary, Inline, RepeatableFieldGroup, SelectField, Stack, TextField } from "@evenkit/ui";
+import { ActionMessage, Button, Checkbox, FormActions, FormErrorSummary, RepeatableFieldGroup, SelectField, Stack, TextField } from "@evenkit/ui";
 
 export const profileSchema = z.object({
   displayName: z.string().trim().min(2, "Enter at least two characters.").max(80),
@@ -77,7 +77,7 @@ export function ProfileForm({ initialValue = initialProfile, onSave = saveDemoPr
     ...(errors.displayName?.message ? [{ fieldId: `${prefix}-name`, message: errors.displayName.message }] : []),
     ...fields.flatMap((field, index) => {
       const message = errors.contacts?.[index]?.email?.message;
-      return message ? [{ fieldId: emailId(field.contactId), message }] : [];
+      return message ? [{ fieldId: emailId(field.contactId), message: `Contact ${index + 1} — ${message}` }] : [];
     }),
   ];
   useEffect(() => {
@@ -133,7 +133,7 @@ export function ProfileForm({ initialValue = initialProfile, onSave = saveDemoPr
   }}>
     <Stack>
       <FormErrorSummary errors={summary} />
-      {errors.root?.server?.message ? <p role="alert">{errors.root.server.message}</p> : null}
+      {errors.root?.server?.message ? <ActionMessage tone="error">{errors.root.server.message}</ActionMessage> : null}
       <TextField {...form.register("displayName")} id={`${prefix}-name`} label="Display name" required readOnly={isSubmitting}
         error={errors.displayName?.message} hint={touchedFields.displayName && !errors.displayName ? "Name checked." : "Shown to other workspace members."} />
       <Controller name="role" control={form.control} render={({ field, fieldState }) => <SelectField
@@ -155,13 +155,13 @@ export function ProfileForm({ initialValue = initialProfile, onSave = saveDemoPr
         renderRow={({ item, index, disabled, readOnly }) => <TextField {...form.register(`contacts.${index}.email`)}
           id={emailId(item.contactId)} label={`Contact ${index + 1} email`} type="email" required
           disabled={disabled} readOnly={readOnly} error={errors.contacts?.[index]?.email?.message} />} />
-      <Inline>
+      <FormActions dirty={isDirty && !isSubmitting} dirtyMessage="Unsaved changes">
         <Button ref={saveButton} type="submit" aria-disabled={isSubmitting || undefined} aria-busy={isSubmitting || undefined}
           onClick={event => { if (active.current) event.preventDefault(); }}>{isSubmitting ? "Saving profile…" : "Save profile"}</Button>
         {isSubmitting ? <Button key="cancel" variant="outline" onClick={event => { event.preventDefault(); active.current?.abort(); saveButton.current?.focus(); }}>Cancel save</Button>
           : <Button key="reset" type="reset" variant="outline">Reset changes</Button>}
-        <span>{isDirty ? "Unsaved changes" : "No unsaved changes"}</span>
-      </Inline>
+        {!isDirty && !isSubmitting ? <span>No unsaved changes</span> : null}
+      </FormActions>
       <p role="status">{notice}</p>
     </Stack>
   </form>;

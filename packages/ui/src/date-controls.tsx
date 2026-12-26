@@ -93,14 +93,15 @@ const CanonicalField = forwardRef<HTMLInputElement, CanonicalFieldProps>(functio
   const parsed = draft.text.trim() ? parse(draft.text) : null;
   const validation = !draft.text.trim() ? required ? requiredMessage : null : parsed ? validate(parsed) : invalidMessage;
   const visibleError = error || (touched ? validation : null);
-  const description = useFieldDescription({ id, hint: <>{formatHint}{hint ? <> {hint}</> : null}</>, error: visibleError, describedBy });
+  const fieldHint = typeof hint === "string" ? <bdi>{formatHint} {hint}</bdi> : <><bdi>{formatHint}</bdi>{hint ? <> {hint}</> : null}</>;
+  const description = useFieldDescription({ id, hint: fieldHint, error: visibleError, describedBy });
   useLayoutEffect(() => { input.current?.setCustomValidity(disabled || readOnly ? "" : typeof error === "string" ? error : validation ?? ""); }, [validation, error, disabled, readOnly]);
   useFormReset(input, form, () => {
     if (value === undefined) { setLocal(defaultValue); setDraft({ source: defaultValue, format: display(defaultValue), text: display(defaultValue) }); }
     else setDraft({ source: value, format: display(value), text: display(value) });
     setTouched(false);
   });
-  return <FieldFrame dir={dir} label={label} hint={<>{formatHint}{hint ? <> {hint}</> : null}</>} error={visibleError} optional={optional ?? false} fieldClassName={fieldClassName} description={description} required={required}>
+  return <FieldFrame dir={dir} label={label} hint={fieldHint} error={visibleError} optional={optional ?? false} fieldClassName={fieldClassName} description={description} required={required}>
     <Input {...props} dir={dir} ref={node => { input.current = node; if (typeof forwardedRef === "function") forwardedRef(node); else if (forwardedRef) forwardedRef.current = node; }} id={description.controlId} form={form} disabled={disabled} readOnly={readOnly} required={required} type="text" value={draft.text} aria-describedby={description.descriptionIds} aria-invalid={description.hasError || undefined} endAdornment={endAdornment} onInvalid={event => { setTouched(true); onInvalid?.(event); }} onBlur={event => { setTouched(true); onBlur?.(event); }} onChange={event => {
       const text = event.currentTarget.value;
       const next = parse(text);
@@ -230,9 +231,9 @@ export function DateRangePicker({ label, value, defaultValue = emptyRange, onVal
           endAdornment={<TooltipProvider><Tooltip><TooltipTrigger asChild><PopoverTrigger asChild><Button className="pk-date-trigger" variant="ghost" size="sm" shape="icon" form={form} disabled={disabled || readOnly} aria-label={calendarLabel}><CalendarDaysIcon /></Button></PopoverTrigger></TooltipTrigger><TooltipContent container={container}>{calendarLabel}</TooltipContent></Tooltip></TooltipProvider>} />
       </div>
       <PopoverContent ref={popup} container={container} className="pk-date-popup" aria-label={calendarLabel} onOpenAutoFocus={event => { event.preventDefault(); requestAnimationFrame(() => popup.current?.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus()); }}>
-        <Calendar range={range} value={range.end ?? range.start} onValueChange={select} locale={locale} today={today} {...constraints} />
-        <p className="pk-date-range-status" role="status">{attemptError ? labels.dateIssue(attemptError, locale) || dateIssueMessage(attemptError) : range.start && !range.end ? labels.rangeEndPrompt(range.start, locale) : labels.rangePrompt}</p>
         {presets.length ? <div className="pk-date-presets">{presets.map(preset => <Button key={preset.label} size="sm" variant="outline" disabled={!!dateRangeValidationIssue(preset.value, constraints)} onClick={() => { if (!input.current?.matches(":disabled") && !input.current?.readOnly) change(preset.value); setOpen(false); }}>{preset.label}</Button>)}</div> : null}
+        <p className="pk-date-range-status" role="status" data-error={!!attemptError || undefined}>{attemptError ? labels.dateIssue(attemptError, locale) || dateIssueMessage(attemptError) : range.start && !range.end ? labels.rangeEndPrompt(range.start, locale) : labels.rangePrompt}</p>
+        <Calendar range={range} value={range.end ?? range.start} onValueChange={select} locale={locale} today={today} {...constraints} />
       </PopoverContent>
     </Popover>
   </fieldset></LocaleDirectionProvider>;

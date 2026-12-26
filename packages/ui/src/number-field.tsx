@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useEffect, useRef, useState, type ReactNode } from "react";
+import { forwardRef, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "./button.js";
 import { TextField, type TextFieldProps } from "./field.js";
 import { useValueFieldReset } from "./multi-value-reset.js";
@@ -42,6 +42,8 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
   const locale = suppliedLocale ?? scope.locale;
   const inheritedDir = useLocaleDirection();
   const dir = props.dir ?? inheritedDir;
+  const unitId = useId();
+  const hasSteppers = showSteppers && !readOnly;
   const labels = useComponentLabels("numberField", defaultNumberFieldLabels, overrides);
   const increaseLabel = suppliedIncreaseLabel ?? labels.increase;
   const decreaseLabel = suppliedDecreaseLabel ?? labels.decrease;
@@ -101,6 +103,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
       if (typeof ref === "function") return ref(node);
       if (ref) ref.current = node;
     }} type="text" inputMode="decimal" role="spinbutton" form={form} disabled={disabled} readOnly={readOnly} value={draft}
+      aria-describedby={[props["aria-describedby"], unit ? unitId : undefined].filter(Boolean).join(" ") || undefined}
       aria-valuenow={parsed.status === "valid" ? parsed.value : undefined} aria-valuemin={min} aria-valuemax={max} aria-valuetext={draft || undefined}
       onInvalid={event => { onInvalid?.(event); if (!event.defaultPrevented) setIssue(validation ? "validation" : { native: event.currentTarget.validationMessage }); }}
       error={error || shownIssue} onChange={event => {
@@ -117,10 +120,10 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
         if (event.key === "ArrowUp" || event.key === "ArrowDown") { event.preventDefault(); increment(event.key === "ArrowUp" ? 1 : -1); }
         else if (event.key === "Enter") commit();
       }}
-      endAdornment={<>{unit ? <span className="pk-number-unit">{unit}</span> : null}{showSteppers && !readOnly ? <TooltipProvider><span className="pk-number-steppers">
+      endAdornment={unit || hasSteppers ? <>{unit ? <span className="pk-number-unit" id={unitId}>{unit}</span> : null}{hasSteppers ? <TooltipProvider><span className="pk-number-steppers">
         <Tooltip><TooltipTrigger asChild><Button type="button" variant="ghost" size="xs" shape="icon" aria-label={decreaseLabel} disabled={disabled || (parsed.status === "valid" && min !== undefined && parsed.value <= min)} onMouseDown={event => event.preventDefault()} onClick={() => increment(-1)}><span className="pk-number-minus" aria-hidden="true">−</span></Button></TooltipTrigger><TooltipContent>{decreaseLabel}</TooltipContent></Tooltip>
         <Tooltip><TooltipTrigger asChild><Button type="button" variant="ghost" size="xs" shape="icon" aria-label={increaseLabel} disabled={disabled || (parsed.status === "valid" && max !== undefined && parsed.value >= max)} onMouseDown={event => event.preventDefault()} onClick={() => increment(1)}><PlusIcon size="sm" /></Button></TooltipTrigger><TooltipContent>{increaseLabel}</TooltipContent></Tooltip>
-      </span></TooltipProvider> : null}</>} />
+      </span></TooltipProvider> : null}</> : undefined} />
     {name ? <input type="hidden" name={name} form={form} value={readOnly ? current ?? "" : parsed.status === "valid" ? parsed.value : ""} disabled={disabled} /> : null}
   </div></LocaleDirectionProvider>;
 });

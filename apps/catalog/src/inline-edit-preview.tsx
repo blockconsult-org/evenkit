@@ -64,7 +64,7 @@ export function InlineEditPreview() {
       {captured ? <p className="forms-preview-note" role="status">Saved name: {captured}</p> : null}
     </form>
     <section aria-label="Editing scenarios" className="forms-preview-stack forms-preview-secondary">
-      <header className="forms-preview-header"><h3>Try a different outcome</h3><p>Keep your draft through a failed save, or compare it with a newer version.</p></header>
+      <header className="forms-preview-header"><h3>Failed saves and conflicting edits</h3><p>Choose an outcome, then edit the project name above.</p></header>
       <SelectField label="Save behavior" value={behavior} onValueChange={setBehavior} options={[
         { value: "normal", label: "Save successfully" }, { value: "failure", label: "Return an error" },
         { value: "conflict", label: "Return a newer version" }, { value: "delayed", label: "Hold the response" },
@@ -76,7 +76,7 @@ export function InlineEditPreview() {
         <Button variant="ghost" aria-pressed={readOnly} onClick={() => setReadOnly(current => !current)}>{readOnly ? "Allow editing" : "Make read-only"}</Button>
         <Button variant="ghost" aria-pressed={preventReset} onClick={() => setPreventReset(current => !current)}>{preventReset ? "Allow draft reset" : "Prevent draft reset"}</Button>
       </div>
-      {delayed.length ? <div className="forms-preview-actions"><span role="status">{delayed.length} response waiting.</span><Button variant="outline" onClick={() => delayed[0]?.finish()}>Finish delayed response</Button></div> : null}
+      {delayed.length ? <div className="forms-preview-actions"><span role="status">{delayed.length} {delayed.length === 1 ? "response" : "responses"} waiting.</span><Button variant="outline" onClick={() => delayed[0]?.finish()}>Finish delayed response</Button></div> : null}
       <p className="forms-preview-note">Current project: {project.id}. Changing projects discards the draft. A held response can finish after you cancel or switch projects.</p>
     </section>
     <section aria-label="Inline editor in a dialog" className="forms-preview-stack forms-preview-secondary">

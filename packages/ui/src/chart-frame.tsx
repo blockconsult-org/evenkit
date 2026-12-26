@@ -80,10 +80,12 @@ export interface ChartFrameRenderProps {
 export interface ChartFrameProps extends ChartProps {
   children: ReactNode | ((props: ChartFrameRenderProps) => ReactNode);
   legendVariant?: "line" | "bar";
+  /** A finding about the plotted data. Unlike description, it only appears with measurements. */
+  summary?: string;
   /** Replace the series legend when marks encode categories or coordinate pairs. Null hides it. */
   legend?: ReactNode;
 }
-export function ChartFrame({ title, description, unit, categoryLabel: suppliedCategoryLabel, period, aggregation, data, series, loading = false, error, onRetry, formatValue: suppliedFormatValue, labels, children, legendVariant = "line", legend, className, ...props }: ChartFrameProps) {
+export function ChartFrame({ title, description, summary, unit, categoryLabel: suppliedCategoryLabel, period, aggregation, data, series, loading = false, error, onRetry, formatValue: suppliedFormatValue, labels, children, legendVariant = "line", legend, className, ...props }: ChartFrameProps) {
   const { locale } = useLocale();
   const inheritedDir = useLocaleDirection();
   const dir = props.dir ?? inheritedDir;
@@ -113,18 +115,20 @@ export function ChartFrame({ title, description, unit, categoryLabel: suppliedCa
   const active = activeIndex === null ? undefined : data[activeIndex];
   const select = (index: number | null) => setActiveId(index === null ? null : data[index]?.id ?? null);
   return <LocaleDirectionProvider dir={dir}><figure {...props} dir={dir} className={classes("pk-chart-frame", className)} aria-labelledby={`${id}-title`} aria-busy={loading || undefined}>
-    <figcaption className="pk-chart-caption"><div className="pk-chart-caption-header"><div className="pk-chart-heading"><h3 id={`${id}-title`}>{title}</h3>{description ? <div className="pk-chart-description">{description}</div> : null}</div>
-      {period || aggregation ? <p className="pk-chart-context">{period ? <span className="pk-chart-period"><bdi dir="auto">{period}</bdi></span> : null}{aggregation ? <span><bdi dir="auto">{aggregation}</bdi></span> : null}</p> : null}
-      </div><div className="pk-chart-caption-meta">
-        {legend !== undefined ? legend : series.length > 0 && !invalid ? <ChartLegend series={series} label={text.legend} variant={legendVariant} /> : null}
-        <span className="pk-chart-unit"><bdi dir="auto">{unit}</bdi></span>
+    <figcaption className="pk-chart-caption"><div className="pk-chart-caption-header"><div className="pk-chart-heading"><h3 id={`${id}-title`}>{title}</h3>
+        {description || (hasData && summary) ? <div className="pk-chart-description">{description}{hasData && summary ? <p>{summary}</p> : null}</div> : null}
       </div>
+      {period || aggregation || unit ? <p className="pk-chart-context">{period ? <span className="pk-chart-period"><bdi dir="auto">{period}</bdi></span> : null}{aggregation ? <span><bdi dir="auto">{aggregation}</bdi></span> : null}{unit ? <span className="pk-chart-unit"><bdi dir="auto">{unit}</bdi></span> : null}</p> : null}
+      </div>{hasData && legend !== null ? <div className="pk-chart-caption-meta">
+        {legend !== undefined ? legend : <ChartLegend series={series} label={text.legend} variant={legendVariant} />}
+      </div> : null}
     </figcaption>
     {hasData ? <p className="pk-chart-instructions pk-visually-hidden" id={`${id}-instructions`}>{text.instructions}</p> : null}
     <div className="pk-chart-inspectable" onPointerLeave={event => { if (!focused && event.pointerType !== "touch") select(null); }}
       onFocusCapture={() => setFocused(true)}
       onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) { setFocused(false); select(null); } }}>
       <div ref={interaction} className="pk-chart-interaction" role="group" tabIndex={hasData ? 0 : -1} aria-label={text.chartLabel(title)} aria-describedby={hasData ? `${id}-instructions${active ? ` ${id}-tooltip` : ""}` : `${id}-status`}
+        aria-keyshortcuts={hasData ? "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Escape" : undefined}
         onFocus={() => { if (activeId === null && hasData) select(0); }}
         onKeyDown={event => {
           if (!hasData) return;
@@ -153,7 +157,7 @@ export function ChartFrame({ title, description, unit, categoryLabel: suppliedCa
           select(null);
         }}><ChartTooltip id={`${id}-tooltip`} datum={active} series={series} unit={unit} formatValue={formatValue} missingLabel={text.missing} announce={focused} /></div> : null}
     </div>
-    {ready && data.length > 0 && series.length > 0 ? <details ref={recoverFocus} className="pk-chart-data"><summary><span className="pk-chart-data-label"><Table2Icon size="sm" animation="static" />{text.showTable}</span><span className="pk-chart-data-tools">{hasData ? <span className="pk-chart-key-hint" aria-hidden="true" title={text.instructions}><kbd>←</kbd><kbd>→</kbd></span> : null}<ChevronDownIcon size="sm" animation="static" className="pk-chart-disclosure-icon" /></span></summary>
+    {ready && data.length > 0 && series.length > 0 ? <details ref={recoverFocus} className="pk-chart-data"><summary><span className="pk-chart-data-label"><Table2Icon size="sm" animation="static" />{text.showTable}</span><ChevronDownIcon size="sm" animation="static" className="pk-chart-disclosure-icon" /></summary>
       <ChartDataTable title={title} unit={unit} categoryLabel={categoryLabel} data={data} series={series} formatValue={formatValue} missingLabel={text.missing} labels={text} />
     </details> : null}
   </figure></LocaleDirectionProvider>;

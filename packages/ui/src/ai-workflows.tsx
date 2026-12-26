@@ -6,7 +6,7 @@ import { ChatMarkdown } from "./chat-markdown.js";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "./dialog.js";
 import { TextField, TextareaField } from "./field.js";
 import { Badge, Spinner } from "./feedback.js";
-import { ArchiveIcon, ArrowUpIcon, CircleAlertIcon, CircleCheckIcon, MessageSquareTextIcon, PencilIcon, RotateCcwIcon, ShieldIcon, UserIcon, XIcon } from "./icons.js";
+import { ArchiveIcon, ArrowUpIcon, CircleAlertIcon, CircleCheckIcon, ChevronDownIcon, MessageSquareTextIcon, PencilIcon, RotateCcwIcon, ShieldIcon, UserIcon, XIcon } from "./icons.js";
 import { LocaleDirectionProvider, useComponentLabels, useLocaleDirection, useLocaleFormatters } from "./localization.js";
 import { SelectField, type SelectOption } from "./select.js";
 import { Checkbox } from "./selection-controls.js";
@@ -84,11 +84,11 @@ export function ToolExecutionCard({ execution, contextKey, disabled = false, onA
   }
   return <LocaleDirectionProvider dir={dir}><section dir={dir ?? direction} ref={card} tabIndex={-1} className="pk-tool-execution" aria-labelledby={titleId} data-status={execution.status} data-pending={action.pending || undefined} aria-busy={busy}>
     <header><span className="pk-tool-execution-icon" aria-hidden="true">{busy ? <Spinner size="sm" aria-hidden="true" /> : execution.status === "success" ? <CircleCheckIcon size="sm" /> : execution.status === "approval" ? <ShieldIcon size="sm" /> : execution.status === "denied" ? <XIcon size="sm" /> : <CircleAlertIcon size="sm" />}</span><h4 id={titleId}>{execution.title}</h4><Badge size="sm" tone={busy ? "accent" : execution.status === "error" ? "danger" : execution.status === "success" ? "success" : execution.status === "approval" ? "warning" : "neutral"}>{execution.status === "running" ? labels.running : action.pending ? labels.submitting : labels[execution.status]}</Badge></header>
-    {execution.input !== undefined && <details><summary>{labels.requestDetails}</summary><pre>{execution.input}</pre></details>}
-    {execution.status === "approval" && <p>{execution.approvalDescription ?? labels.approvalDescription}</p>}
-    {execution.status === "success" && execution.output !== undefined && <pre className="pk-tool-execution-output">{execution.output}</pre>}
-    {execution.status === "error" && <p role="alert">{execution.error ?? labels.errorMessage}</p>}
-    {action.result && action.result.status !== "success" && <p role="alert">{action.result.message}</p>}
+    {execution.status === "approval" && <p dir="auto">{execution.approvalDescription ?? labels.approvalDescription}</p>}
+    {execution.status === "success" && execution.output !== undefined && <pre dir="auto" className="pk-tool-execution-output">{execution.output}</pre>}
+    {execution.status === "error" && <p dir="auto" role="alert">{execution.error ?? labels.errorMessage}</p>}
+    {execution.input !== undefined && <details><summary>{labels.requestDetails}<ChevronDownIcon size="sm" aria-hidden="true" /></summary><pre dir="auto">{execution.input}</pre></details>}
+    {action.result && action.result.status !== "success" && <p dir="auto" role="alert">{action.result.message}</p>}
     {onAction && (execution.status === "approval" || execution.status === "error") && <div className="pk-ai-actions pk-tool-execution-actions">
       {execution.status === "approval" && <><Button size="sm" startIcon={<CircleCheckIcon size="sm" />} disabled={disabled || action.pending} onClick={() => void perform("approve")}>{labels.approve}</Button><Button size="sm" variant="ghost" disabled={disabled || action.pending} onClick={() => void perform("deny")}>{labels.deny}</Button></>}
       {execution.status === "error" && <Button size="sm" variant="outline" startIcon={<RotateCcwIcon size="sm" />} disabled={disabled} loading={action.pending} onClick={() => void perform("retry")}>{labels.retry}</Button>}

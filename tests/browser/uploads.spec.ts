@@ -31,6 +31,7 @@ test("upload failure keeps the same file for retry and duplicates do not create 
   await expect(failed).toHaveAttribute("data-state", "complete");
   await page.getByRole("button", { name: "Clear completed", exact: true }).click();
   await expect(list).toHaveCount(0);
+  await expect(page.getByText("Review notes.txt is already in the queue.", { exact: false })).toHaveCount(0);
 });
 
 test("image previews release object URLs and failed images recover without changing frame size", async ({ page }) => {

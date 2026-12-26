@@ -1,5 +1,33 @@
 import { expect, test } from "@playwright/test";
 
+test("the selection and preview columns fit together on a narrow document list", async ({ page }) => {
+  await page.goto("/#document-library");
+  const library = page.getByRole("region", { name: "Document library", exact: true });
+  const preview = library.getByRole("button", { name: "Preview Expired preview.png", exact: true });
+  const select = library.getByRole("checkbox", { name: "Select Expired preview.png", exact: true });
+  const scroller = library.locator(".pk-data-table-scroll");
+  await expect(preview).toBeVisible();
+  for (const width of [768, 560, 360, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const dir of ["ltr", "rtl"]) {
+      await library.evaluate((element, value) => { element.setAttribute("dir", value); }, dir);
+      expect(await scroller.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+      const bounds = await scroller.boundingBox();
+      for (const control of [select, preview]) {
+        const box = await control.boundingBox();
+        expect(box!.x).toBeGreaterThanOrEqual(bounds!.x);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(bounds!.x + bounds!.width);
+      }
+    }
+  }
+  await select.check();
+  await preview.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Expired preview.png", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(preview).toBeFocused();
+  await expect(select).toBeChecked();
+});
+
 test("document selection follows IDs across pages and views, and clears on folder/filter changes", async ({ page }) => {
   await page.goto("/#document-library");
   const library = page.getByRole("region", { name: "Document library", exact: true });

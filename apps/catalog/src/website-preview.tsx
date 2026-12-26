@@ -12,7 +12,7 @@ function followPreviewAnchor(event: MouseEvent<HTMLDivElement>) {
   if (!target) return;
   event.preventDefault();
   target.focus({ preventScroll: true });
-  target.scrollIntoView({ block: "nearest" });
+  target.scrollIntoView({ block: "start" });
 }
 
 export function WebsitePreview({ id }: { id: string }) {
@@ -39,7 +39,7 @@ export function WebsitePreview({ id }: { id: string }) {
       <Checkbox label="Long localized content" checked={longContent} onCheckedChange={value => setLongContent(value === true)} />
       {id === "website-forms" ? <Checkbox label="Fail the next submission" checked={failNext} onCheckedChange={value => { failure.current = value === true; setFailNext(value === true); }} /> : null}
     </Inline>
-    <p className="website-preview-note">Fictional content. Submissions are simulated in this preview.</p>
+    {id === "website-forms" ? <p className="website-preview-note">Submissions are simulated in this preview.</p> : null}
     <div className="website-preview-stage" dir={options.dir} onClick={followPreviewAnchor}>
       {id === "website-shell" ? <ShellExample {...options} embedded /> : null}
       {id === "website-heroes" ? <HeroesExample {...options} /> : null}

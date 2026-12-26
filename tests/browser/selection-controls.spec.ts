@@ -137,7 +137,9 @@ test("controlled corrections and constraint changes clear native feedback while 
   await expect(access).toHaveAttribute("aria-invalid", "true");
   await expect(permission).toHaveAttribute("aria-invalid", "true");
   await expect(notifications).toHaveAttribute("aria-invalid", "true");
-  await correct.click();
+  // Start with keyboard focus so retention is observable even in browsers
+  // that leave a pointer-activated button unfocused.
+  await correct.press("Enter");
   await expect(region.getByRole("alert")).toHaveCount(0);
   for (const control of [confirm, access, permission, notifications]) await expect(control).not.toHaveAttribute("aria-invalid", "true");
   await expect(correct).toBeFocused();

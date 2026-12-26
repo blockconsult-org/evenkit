@@ -1,7 +1,20 @@
 .pk-otp-field { min-inline-size: 0; max-inline-size: 100%; }
-.pk-otp-control { position: relative; inline-size: fit-content; max-inline-size: 100%; font-family: var(--pk-font-family-mono); font-size: var(--pk-font-size-xl); }
-.pk-otp-control .pk-otp-input { box-sizing: border-box; inline-size: calc(var(--pk-otp-length) * (1ch + var(--pk-space-3)) + var(--pk-space-3)); max-inline-size: 100%; padding-inline: var(--pk-space-3); font-family: inherit; font-size: inherit; font-variant-numeric: tabular-nums; letter-spacing: var(--pk-space-3); text-align: start; }
-.pk-otp-divider { position: absolute; inset-inline-start: calc(var(--pk-space-3) + var(--pk-otp-offset) * (1ch + var(--pk-space-3)) - var(--pk-space-1-5)); inset-block: var(--pk-space-3); border-inline-start: var(--pk-border-width-hairline) solid var(--pk-color-border-strong); pointer-events: none; }
+.pk-otp-control {
+  position: relative;
+  container-type: inline-size;
+  inline-size: calc(var(--pk-otp-length) * (1ch + var(--pk-space-3)) + var(--pk-space-3) + 2 * var(--pk-border-width-hairline));
+  max-inline-size: 100%;
+  font-family: var(--pk-font-family-mono);
+  font-size: var(--pk-font-size-xl);
+}
+/* The input wrapper also sets a font. Keep its character width identical to the divider's. */
+.pk-otp-control .pk-input-container, .pk-otp-control .pk-otp-input[data-size] { font-family: inherit; font-size: inherit; }
+.pk-otp-input, .pk-otp-divider {
+  --pk-otp-gap: clamp(var(--pk-space-1), (100cqi - var(--pk-otp-length) * 1ch - 2 * var(--pk-border-width-hairline)) / (var(--pk-otp-length) + 1), var(--pk-space-3));
+}
+/* Native letter-spacing supplies the trailing gap after the last character. */
+.pk-otp-control .pk-otp-input[data-size] { padding-inline: var(--pk-otp-gap) 0; font-variant-numeric: tabular-nums; letter-spacing: var(--pk-otp-gap); text-align: start; }
+.pk-otp-divider { position: absolute; inset-inline-start: calc(var(--pk-border-width-hairline) + var(--pk-otp-offset) * (1ch + var(--pk-otp-gap)) + var(--pk-otp-gap) / 2); inset-block: var(--pk-space-3); border-inline-start: var(--pk-border-width-hairline) solid var(--pk-color-border-strong); pointer-events: none; }
 .pk-otp-control:has(.pk-otp-input:disabled) .pk-otp-divider { opacity: var(--pk-opacity-disabled); }
-/* Long codes retain native horizontal text scrolling on narrow containers. */
+/* Keep the caret and native scrolling unobstructed while editing. */
 .pk-otp-control:has(.pk-otp-input:focus) .pk-otp-divider { visibility: hidden; }

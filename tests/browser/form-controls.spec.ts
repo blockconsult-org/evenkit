@@ -157,7 +157,7 @@ test("search clear and password visibility preserve native input identity and fo
   if (!searchNode) throw new Error("Missing search input.");
   await search.fill("handbook");
   await expect(page.getByRole("list", { name: "Matching documents" }).getByRole("listitem")).toHaveCount(1);
-  const clear = page.getByRole("button", { name: "Clear search", exact: true }).first();
+  const clear = page.getByRole("button", { name: "Clear search", exact: true });
   await clear.focus();
   await expect(page.getByRole("tooltip", { name: "Clear search", exact: true })).toBeVisible();
   await page.keyboard.press("Enter");
@@ -174,6 +174,9 @@ test("search clear and password visibility preserve native input identity and fo
   await expect(nativeSearch).toBeFocused();
   await expect(page.getByText("Native query: (empty).", { exact: true })).toBeVisible();
   const saved = page.getByRole("searchbox", { name: "Saved search", exact: true });
+  await page.getByRole("button", { name: "Clear saved search", exact: true }).click();
+  await expect(saved).toBeFocused();
+  await expect(saved).toHaveValue("");
   await saved.fill("Changed");
   await page.getByRole("button", { name: "Reset saved search", exact: true }).click();
   await expect(saved).toHaveValue("Project");
@@ -234,10 +237,14 @@ test("form summaries focus the failing fields and disabled groups retain native 
   const name = page.getByRole("textbox", { name: "Project contact name", exact: true });
   await expect(name).toBeFocused();
   await name.fill("Alex Morgan");
+  await expect(summary.getByRole("link")).toHaveCount(1);
   await summary.getByRole("link", { name: "Enter a valid contact email.", exact: true }).click();
   const email = page.getByRole("textbox", { name: "Project contact email", exact: true });
   await expect(email).toBeFocused();
+  await email.fill("alex@");
+  await expect(summary.getByRole("link")).toHaveCount(1);
   await email.fill("alex@example.com");
+  await expect(summary).toHaveCount(0);
   await page.getByRole("button", { name: "Validate contact", exact: true }).click();
   await expect(summary).toHaveCount(0);
   await expect(page.getByText("Contact details are valid. No request was sent.", { exact: true })).toBeVisible();
@@ -257,6 +264,10 @@ test("dirty form actions support discard, cancellation, failed save and retry wi
   const name = page.getByRole("textbox", { name: "Editable project name", exact: true });
   await expect(name).toBeVisible();
   await page.clock.pauseAt(new Date("2026-10-25T09:00:00Z"));
+  await expect(page.getByRole("button", { name: "Cancel changes", exact: true })).toBeDisabled();
+  await name.fill("   ");
+  await expect(page.getByRole("button", { name: "Save project", exact: true })).toBeDisabled();
+  await expect(name).toHaveAccessibleDescription(/Enter a project name/);
   await name.fill("Revised Northwind");
   await page.getByRole("button", { name: "Cancel changes", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Discard changes?", exact: true });

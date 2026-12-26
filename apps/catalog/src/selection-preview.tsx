@@ -3,29 +3,29 @@ import { Button, ButtonGroup, Checkbox, CheckboxGroup, CopyAction, EyeIcon, Icon
 import "./selection-preview.css";
 
 function CheckboxPreview() {
-  const [result, setResult] = useState("Submit to inspect the selected values.");
+  const [result, setResult] = useState("");
+  function changeChannel() { setError(""); setResult(""); }
   const [error, setError] = useState("");
   const first = useRef<HTMLButtonElement>(null);
   return <section className="selection-preview" aria-label="Checkbox form example">
-    <header className="selection-preview-heading"><p className="selection-preview-context">Workspace preferences</p><h3>Delivery channels</h3><p>Choose where project updates reach you.</p></header>
+    <header className="selection-preview-heading"><h3>Project updates</h3></header>
     <form className="selection-preview-stack" onSubmit={event => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
       const channels = data.getAll("channel");
-      if (channels.length === 0) { setError("Choose at least one delivery channel."); first.current?.focus(); return; }
+      if (channels.length === 0) { setResult(""); setError("Choose at least one delivery channel."); first.current?.focus(); return; }
       setError(""); setResult(`Channels: ${channels.join(", ")}. Approval: ${data.has("approval") ? "confirmed" : "not confirmed"}.`);
     }} onReset={() => { setError(""); setResult("Form reset to the initial values."); }}>
-      <CheckboxGroup label="Send updates by" hint="Choose at least one channel." error={error}>
-        <Checkbox ref={first} name="channel" value="email" defaultChecked label="Email" hint="A digest sent to your registered address." />
-        <Checkbox name="channel" value="inbox" label="Workspace inbox" hint="Keep updates beside the projects you follow." />
+      <CheckboxGroup label="Send updates by" hint={error ? undefined : "Choose at least one channel."} error={error}>
+        <Checkbox ref={first} name="channel" onCheckedChange={changeChannel} value="email" defaultChecked label="Email" hint="A digest sent to your registered address." />
+        <Checkbox name="channel" onCheckedChange={changeChannel} value="inbox" label="Workspace inbox" hint="Keep updates beside the projects you follow." />
         <Checkbox name="channel" value="sms" disabled label="SMS, managed by the organization" />
       </CheckboxGroup>
-      <div className="selection-preview-section"><Checkbox name="approval" defaultChecked="indeterminate" label="Partial approval" hint="Some project updates are approved. Select to approve all." /></div>
+      <div className="selection-preview-section"><Checkbox name="approval" onCheckedChange={() => setResult("")} defaultChecked="indeterminate" label="Partial approval" hint="Select to approve all project updates at once." /></div>
       <ButtonGroup label="Checkbox form actions"><Button type="submit">Inspect values</Button><Button type="reset" variant="outline">Reset choices</Button></ButtonGroup>
       <p role="status">{result}</p>
     </form>
     <div dir="rtl" lang="he"><Checkbox label="עדכונים לצוות האזורי עם תיאור ארוך שנשאר קריא גם במסך צר" hint="האפשרות הזו מציגה יישור מימין לשמאל." /></div>
-    <RequiredChoicesPreview />
   </section>;
 }
 
@@ -43,8 +43,8 @@ function RequiredChoicesPreview() {
     setRequired(true); setDisabled(false); setHostError(false);
   }
   return <section className="selection-preview-stack selection-preview-section" aria-label="Required choices example">
-    <header className="selection-preview-heading"><p className="selection-preview-context">Validation example</p><h3>Required choices</h3><p>Submit with an empty choice to see its message and focus recovery.</p></header>
-    <form className="selection-preview-stack" onSubmit={event => { event.preventDefault(); setMessage("Required choices accepted."); }} onReset={reset}>
+    <header className="selection-preview-heading"><h3>Required choices</h3><p>Submit with an empty choice to see its message and focus recovery.</p></header>
+    <form className="selection-preview-stack" onChange={() => setMessage("")} onInvalid={() => setMessage("")} onSubmit={event => { event.preventDefault(); setMessage(hostError ? "" : "Required choices accepted."); }} onReset={reset}>
       <Checkbox label="Confirm project access" name="confirmed" required={required} disabled={disabled} checked={confirmed} onCheckedChange={next => setConfirmed(next === true)} error={hostError && "Access could not be verified by the host."} />
       <RadioGroup label="Access level" name="access" required={required} disabled={disabled} value={access} onValueChange={setAccess} error="" options={[
         { value: "public", label: "Public unavailable", disabled: true }, { value: "team", label: "Team only" }, { value: "private", label: "Private" },
@@ -56,23 +56,23 @@ function RequiredChoicesPreview() {
         <Button variant="outline" onClick={() => { setConfirmed(true); setAccess("team"); setPermission("view"); setNotifications(true); }}>Correct required choices</Button>
         <Button variant="outline" onClick={() => setRequired(value => !value)}>{required ? "Make choices optional" : "Require choices"}</Button>
         <Button variant="outline" onClick={() => setDisabled(value => !value)}>{disabled ? "Enable required choices" : "Disable required choices"}</Button>
-        <Button variant="outline" onClick={() => setHostError(value => !value)}>{hostError ? "Clear host error" : "Show host error"}</Button>
+        <Button variant="outline" onClick={() => { setMessage(""); setHostError(value => !value); }}>{hostError ? "Clear host error" : "Show host error"}</Button>
       </ButtonGroup>
-      {message ? <p>{message}</p> : null}
+      <p role="status">{message}</p>
     </form>
   </section>;
 }
 
 function RadioPreview() {
-  const [result, setResult] = useState("Weekly is the initial delivery schedule.");
+  const [result, setResult] = useState("");
   return <section className="selection-preview" aria-label="Radio form example">
-    <header className="selection-preview-heading"><p className="selection-preview-context">Workspace preferences</p><h3>Delivery schedule</h3><p>Choose how often you receive a project summary.</p></header>
+    <header className="selection-preview-heading"><h3>Project summaries</h3></header>
     <form className="selection-preview-stack" onSubmit={event => { event.preventDefault(); setResult(`Schedule: ${String(new FormData(event.currentTarget).get("schedule"))}.`); }} onReset={() => setResult("Schedule reset to weekly.")}>
-      <RadioGroup label="Delivery schedule" name="schedule" defaultValue="weekly" required options={[
+      <RadioGroup label="Delivery schedule" name="schedule" defaultValue="weekly" onValueChange={() => setResult("")} required options={[
         { value: "weekly", label: "Weekly", description: "A summary every Monday." },
         { value: "instant", label: "Immediately", description: "Unavailable for this sample workspace.", disabled: true },
         { value: "monthly", label: "Monthly", description: "A summary on the first day of each month." },
-      ]} hint="Select one schedule." />
+      ]} />
       <ButtonGroup label="Radio form actions"><Button type="submit">Inspect schedule</Button><Button type="reset" variant="outline">Reset schedule</Button></ButtonGroup>
       <p role="status">{result}</p>
     </form>
@@ -85,7 +85,7 @@ function SwitchPreview() {
   const [message, setMessage] = useState("Notifications are off.");
   const [error, setError] = useState("");
   const attempts = useRef(0);
-  const [formResult, setFormResult] = useState("The weekly digest starts enabled.");
+  const [formResult, setFormResult] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   function save(next: boolean) {
@@ -98,13 +98,13 @@ function SwitchPreview() {
     }, 650);
   }
   return <section className="selection-preview" aria-label="Switch recovery example">
-    <header className="selection-preview-heading"><p className="selection-preview-context">Notifications</p><h3>Stay up to date</h3><p>Change a preference without leaving this page. The first sample save fails so you can try recovery.</p></header>
+    <header className="selection-preview-heading"><h3>Email preferences</h3><p>The first save will fail. Try the switch again to finish.</p></header>
     <div className="selection-preview-stack"><Switch label="Project notifications" checked={checked} onCheckedChange={save} pending={pending} error={error} hint="Receive updates when a project changes." /><p role="status">{message}</p></div>
     <div className="selection-preview-section"><Switch label="Security notices, required by the organization" defaultChecked disabled hint="These notices are always sent to workspace members." /></div>
     <form className="selection-preview-stack selection-preview-section" aria-label="Switch form values" onSubmit={event => {
       event.preventDefault(); setFormResult(new FormData(event.currentTarget).has("digest") ? "Weekly digest enabled." : "Weekly digest disabled.");
     }} onReset={() => setFormResult("Weekly digest reset to enabled.")}>
-      <Switch label="Weekly digest" name="digest" defaultChecked hint="Collect the week's updates in one message." />
+      <Switch label="Weekly digest" name="digest" onCheckedChange={() => setFormResult("")} defaultChecked hint="Collect the week's updates in one message." />
       <ButtonGroup label="Switch form actions"><Button type="submit">Inspect digest</Button><Button type="reset" variant="outline">Reset digest</Button></ButtonGroup>
       <p role="status">{formResult}</p>
     </form>
@@ -115,21 +115,21 @@ function TogglePreview() {
   const [formats, setFormats] = useState<string[]>(["bold"]);
   const [alignment, setAlignment] = useState("start");
   return <section className="selection-preview" aria-label="Toggle actions example">
-    <header className="selection-preview-heading"><p className="selection-preview-context">Project note</p><h3>Format a note</h3><p>Apply independent actions to the text below.</p></header>
-    <div><Toggle>Bookmark project</Toggle></div>
+    <header className="selection-preview-heading"><h3>Review note</h3></header>
     <ToggleGroup type="multiple" aria-label="Text formatting" value={formats} onValueChange={setFormats}>
-      <ToggleGroupItem value="bold">Bold</ToggleGroupItem><ToggleGroupItem value="italic" disabled>Italic unavailable</ToggleGroupItem><ToggleGroupItem value="underline">Underline</ToggleGroupItem>
+      <ToggleGroupItem value="bold">Bold</ToggleGroupItem><ToggleGroupItem value="italic" disabled aria-label="Italic unavailable">Italic</ToggleGroupItem><ToggleGroupItem value="underline">Underline</ToggleGroupItem>
     </ToggleGroup>
     <ToggleGroup type="single" aria-label="Text alignment" value={alignment} onValueChange={setAlignment}><ToggleGroupItem value="start">Start</ToggleGroupItem><ToggleGroupItem value="center">Center</ToggleGroupItem><ToggleGroupItem value="end">End</ToggleGroupItem></ToggleGroup>
-    <div className="selection-preview-note" data-bold={formats.includes("bold") || undefined} data-underline={formats.includes("underline") || undefined} data-align={alignment}>Keep the next project decision in view.</div>
+    <div className="selection-preview-note" data-bold={formats.includes("bold") || undefined} data-underline={formats.includes("underline") || undefined} data-align={alignment}>Review the revised brief before Friday.</div>
     <p role="status">Formatting: {formats.length ? formats.join(", ") : "none"}.</p>
+    <div className="selection-preview-section"><Toggle>Bookmark project</Toggle></div>
   </section>;
 }
 
 function SegmentedPreview() {
   const [mode, setMode] = useState("list");
   return <section className="selection-preview" aria-label="Segmented mode example">
-    <header className="selection-preview-heading"><p className="selection-preview-context">Studio projects</p><h3>Choose a presentation</h3><p>Switch between a compact list and a card for each project.</p></header>
+    <header className="selection-preview-heading"><h3>Studio projects</h3></header>
     <form className="selection-preview-stack" onReset={() => setMode("list")}>
       <SegmentedControl label="Project presentation" name="presentation" value={mode} onValueChange={setMode} options={[
         { value: "list", label: "List" }, { value: "board", label: "Board", disabled: true }, { value: "cards", label: "Cards" },
@@ -145,12 +145,28 @@ function SegmentedPreview() {
 }
 
 function GroupPreview() {
-  const [message, setMessage] = useState("Choose an action to try the group.");
+  const [preview, setPreview] = useState(false);
+  const [state, setState] = useState<"draft" | "saved" | "published">("draft");
+  const [requested, setRequested] = useState(false);
   return <section className="selection-preview" aria-label="Button group example">
-    <header className="selection-preview-heading"><p className="selection-preview-context">Review notes</p><h3>Document actions</h3><p>Save your draft, check the preview, or request a review.</p></header>
-    <div className="selection-preview-stack"><p className="selection-preview-context">Draft controls</p><ButtonGroup label="Document actions" joined><Button variant="outline" onClick={() => setMessage("The sample document was saved.")}>Save document</Button><IconButton label="Preview" size="md" variant="outline" onClick={() => setMessage("The sample preview is open.")}><EyeIcon /></IconButton><Button variant="outline" disabled>Publish</Button></ButtonGroup></div>
-    <div className="selection-preview-stack selection-preview-section"><p className="selection-preview-context">Review request</p><ButtonGroup label="Review actions" orientation="vertical"><Button variant="outline" onClick={() => setMessage("The regional review was requested.")}>Request a review from the regional operations team</Button><Button variant="ghost" onClick={() => setMessage("The review request was cancelled.")}>Cancel request</Button></ButtonGroup></div>
-    <p role="status">{message}</p>
+    <header className="selection-preview-heading"><h3>Regional review notes</h3></header>
+    <div className="selection-preview-stack">
+      <ButtonGroup label="Document actions" joined>
+        <Button variant="outline" disabled={state === "published"} onClick={() => setState("saved")}>Save document</Button>
+        <IconButton label="Preview" size="md" variant="outline" aria-pressed={preview} onClick={() => setPreview(!preview)}><EyeIcon /></IconButton>
+        <Button variant="outline" disabled={state !== "saved"} onClick={() => setState("published")}>Publish</Button>
+      </ButtonGroup>
+      <p role="status">{state === "draft" ? "Save the document to enable publishing." : state === "saved" ? "Document saved and ready to publish." : "Document published in this preview."}</p>
+      {preview && <p className="selection-preview-note">Confirm the launch dates with each regional team before Friday.</p>}
+    </div>
+    <div className="selection-preview-stack selection-preview-section">
+      <h3>Review request</h3>
+      <ButtonGroup label="Review actions" orientation="vertical">
+        <Button variant="outline" disabled={requested} onClick={() => setRequested(true)}>Request a review from the regional operations team</Button>
+        <Button variant="ghost" disabled={!requested} onClick={() => setRequested(false)}>Cancel request</Button>
+      </ButtonGroup>
+      <p role="status">{requested ? "Waiting for the regional team to review the notes." : "No pending review requests."}</p>
+    </div>
   </section>;
 }
 
@@ -163,9 +179,9 @@ function CopyPreview() {
     await navigator.clipboard.writeText(text);
   }
   return <section className="selection-preview" aria-label="Clipboard recovery example">
-    <header className="selection-preview-heading"><p className="selection-preview-context">Project reference</p><h3>Copy and share</h3><p>Keep a project reference ready for your next message.</p></header>
-    <div className="selection-preview-reference"><code>{sample}</code><CopyAction text={sample} shape="icon" size="sm" aria-label="Copy project reference" writeText={writeText}>Copy project reference</CopyAction></div>
-    <div className="selection-preview-stack selection-preview-section"><Checkbox label="Simulate clipboard failure" checked={simulateFailure} onCheckedChange={next => setSimulateFailure(next === true)} hint="Turn this off to retry using your clipboard." /><Button variant="outline" onClick={() => setSample(value => value === "project:field-notes" ? "project:release-plan" : "project:field-notes")}>Change reference</Button></div>
+    <header className="selection-preview-heading"><h3>Project reference</h3></header>
+    <div className="selection-preview-reference"><code dir="ltr">{sample}</code><CopyAction text={sample} shape="icon" size="sm" aria-label="Copy project reference" writeText={writeText}>Copy project reference</CopyAction></div>
+    <div className="selection-preview-stack selection-preview-section"><Checkbox label="Simulate clipboard failure" checked={simulateFailure} onCheckedChange={next => setSimulateFailure(next === true)} hint="Clear this option to copy the reference to your clipboard." /><Button variant="outline" onClick={() => setSample(value => value === "project:field-notes" ? "project:release-plan" : "project:field-notes")}>Change reference</Button></div>
   </section>;
 }
 
@@ -173,20 +189,20 @@ function ProgressPreview() {
   const [value, setValue] = useState(25);
   const [indeterminate, setIndeterminate] = useState(false);
   return <section className="selection-preview" aria-label="Progress and meter example">
-    <div className="selection-preview-heading"><p className="selection-preview-context">Project files</p><h3>Prepare the review pack</h3><p>Collect the brief and supporting documents for the team.</p></div>
-    <div className="selection-preview-progress-card">
+    <div className="selection-preview-heading"><h3>Prepare the review pack</h3></div>
+    <div className="selection-preview-stack">
       <Progress label="Sample file preparation" {...(indeterminate ? {} : { value })} />
       <p role="status">{indeterminate ? "Checking the files. The total is not available yet." : value === 100 ? "All four files are ready for review." : `${value / 25} of 4 files prepared.`}</p>
       <ButtonGroup label="Sample progress actions"><Button onClick={() => setValue(current => Math.min(100, current + 25))} disabled={indeterminate || value === 100}>Advance preparation</Button><Button variant="outline" onClick={() => { setValue(25); setIndeterminate(false); }}>Reset preparation</Button></ButtonGroup>
     </div>
-    <Checkbox label="Unknown total" checked={indeterminate} onCheckedChange={next => setIndeterminate(next === true)} hint="Use indeterminate progress until the amount of work is known." />
-    <section className="selection-preview-section selection-preview-stack"><div className="selection-preview-heading"><h3>Workspace capacity</h3><p>Storage is a measurement, separate from the preparation task.</p></div><Meter label="Workspace storage" value={38} max={100} low={20} high={80} optimum={30} valueText="38 GB of 100 GB" /><p className="selection-preview-storage-note">62 GB available for upcoming projects.</p></section>
+    <Checkbox label="Unknown total" checked={indeterminate} onCheckedChange={next => setIndeterminate(next === true)} hint="Hide the percentage while checking the file count." />
+    <section className="selection-preview-section selection-preview-stack"><div className="selection-preview-heading"><h3>Workspace capacity</h3></div><Meter label="Workspace storage" value={38} max={100} low={20} high={80} optimum={30} valueText="38 GB of 100 GB" /><p className="selection-preview-storage-note">62 GB available for upcoming projects.</p></section>
   </section>;
 }
 
 export function SelectionPreview({ id }: { id: string }) {
   switch (id) {
-    case "checkbox": return <CheckboxPreview />;
+    case "checkbox": return <div className="selection-preview"><CheckboxPreview /><RequiredChoicesPreview /></div>;
     case "radio-group": return <RadioPreview />;
     case "switch": return <SwitchPreview />;
     case "toggle-group": return <TogglePreview />;

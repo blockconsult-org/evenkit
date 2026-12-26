@@ -24,7 +24,7 @@
 .pk-tree-item:not([data-selected]) > .pk-tree-row:hover { background: var(--pk-color-bg-muted); }
 .pk-tree-item:focus-visible > .pk-tree-row { outline: var(--pk-border-width-thick) solid var(--pk-color-ring); outline-offset: calc(var(--pk-border-width-thick) * -1); }
 .pk-tree-item[aria-disabled="true"] > .pk-tree-row { opacity: var(--pk-opacity-disabled); cursor: not-allowed; }
-.pk-tree-toggle { display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--pk-space-5); min-height: var(--pk-control-height-sm); padding: 0; border: 0; background: transparent; color: var(--pk-color-fg-muted); cursor: pointer; }
+.pk-tree-toggle { display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--pk-space-6); min-height: var(--pk-control-height-sm); padding: 0; border: 0; background: transparent; color: var(--pk-color-fg-muted); cursor: pointer; }
 .pk-tree-toggle:hover { color: var(--pk-color-fg); }
 .pk-tree-item[aria-expanded="false"][data-direction="rtl"] > .pk-tree-row > .pk-tree-toggle > svg { transform: scaleX(-1); }
 .pk-tree-loading, .pk-tree-empty { font-size: var(--pk-font-size-xs); color: var(--pk-color-fg-muted); }
@@ -32,10 +32,8 @@
 .pk-tree-empty { padding: var(--pk-space-3) var(--pk-space-2); line-height: var(--pk-font-line-height-normal); }
 .pk-tree-error { display: grid; justify-items: start; gap: var(--pk-space-2); margin-block: var(--pk-space-2); padding: var(--pk-space-3); border-radius: var(--pk-radius-sm); background: var(--pk-color-danger-bg); color: var(--pk-color-danger); font-size: var(--pk-font-size-xs); line-height: var(--pk-font-line-height-normal); }
 .pk-tree-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (max-width: 640px) {
+@media (max-width: 640px), (pointer: coarse) {
   .pk-tree-row, .pk-tree-toggle, .pk-tree-help summary { min-height: var(--pk-layout-touch); }
-  .pk-tree-toggle { width: var(--pk-control-height-sm); }
+  .pk-tree-toggle { width: var(--pk-layout-touch); }
 }
 @media (prefers-reduced-motion: reduce) { .pk-tree-row { transition: none; } }
-
-@media (pointer: coarse) { .pk-tree-row, .pk-tree-toggle, .pk-tree-help summary { min-height: var(--pk-layout-touch); } }

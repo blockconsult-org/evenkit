@@ -144,7 +144,7 @@ export const AvatarGroup = forwardRef<HTMLDivElement, AvatarGroupProps>(function
   const remaining = avatars.slice(limit);
   return <div {...props} ref={ref} role="group" aria-label={label} className={classes("pk-avatar-group", className)}>
     {visible.map((avatar, index) => <Avatar {...avatar} key={`${avatar.name}-${index}`} size={size} />)}
-    {remaining.length ? <span className="pk-avatar pk-avatar-overflow" data-size={size} role="img" aria-label={labels.overflowLabel(remaining.length, remaining.map(avatar => avatar.name), locale)}>{labels.overflowText(remaining.length, locale)}</span> : null}
+    {remaining.length ? <span className="pk-avatar pk-avatar-overflow" dir={labels.overflowText === defaultAvatarGroupLabels.overflowText ? "ltr" : "auto"} data-size={size} role="img" aria-label={labels.overflowLabel(remaining.length, remaining.map(avatar => avatar.name), locale)}>{labels.overflowText(remaining.length, locale)}</span> : null}
   </div>;
 });
 

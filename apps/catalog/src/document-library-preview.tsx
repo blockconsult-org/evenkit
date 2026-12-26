@@ -81,7 +81,7 @@ export function DocumentLibraryPreview() {
         <Button variant="outline" size="sm" onClick={() => { failRestore.current = true; }}>Fail next restore</Button>
         <Button variant="outline" size="sm" onClick={() => { slowRemove.current = true; }}>Delay next removal</Button>
         <Button variant="ghost" size="sm" onClick={() => { setScope(value => value + 1); setRecords(samples); setRemovedIds([]); urls.current.forEach(url => URL.revokeObjectURL(url)); urls.current.clear(); }}>Reset library</Button>
-      </div><p className="pk-settings-note">Uploads and removals use local sample data. Changing folders cancels pending uploads. Selection follows the current folder and filter.</p>
+      </div><p className="pk-settings-note">Uploads and removals use local data. Changing the folder or filter clears the selection.</p>
     </details>
   </div>;
 }

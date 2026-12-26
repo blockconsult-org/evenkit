@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "./button.js";
+import { Spinner } from "./feedback.js";
 import { classes } from "./classes.js";
 import { Image } from "./image.js";
 import { safeChatUrl } from "./rich-chat-urls.js";
@@ -51,7 +52,7 @@ function PricingComparisonContent({ title, description, plans, features, onChoos
   const [interval, setInterval] = useState<"monthly" | "yearly">("monthly");
   const [pending, setPending] = useState<string | null>(null);
   const [savedName, setSavedName] = useState<string | null>(null);
-  const [error, setError] = useState<{ message: string } | { fallback: true } | null>(null);
+  const [error, setError] = useState<{ id: string; message?: string } | null>(null);
   const [selection, setSelection] = useState<{ id: string; interval: "monthly" | "yearly" } | null>(null);
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => { request.current?.abort(); request.current = null; }, []);
@@ -66,7 +67,7 @@ function PricingComparisonContent({ title, description, plans, features, onChoos
         setSavedName(plan.name);
       }
     } catch (reason) {
-      if (!controller.signal.aborted) setError(reason instanceof Error ? { message: reason.message } : { fallback: true });
+      if (!controller.signal.aborted) setError({ id: plan.id, ...(reason instanceof Error && reason.message.trim() ? { message: reason.message } : {}) });
     } finally {
       if (request.current === controller) { request.current = null; setPending(null); }
     }
@@ -74,17 +75,23 @@ function PricingComparisonContent({ title, description, plans, features, onChoos
   return <LocaleDirectionProvider dir={dir}><section className={classes("pk-content-section pk-pricing", className)} dir={dir} aria-labelledby={id}>
     <div className="pk-pricing-heading">
     <header className="pk-content-intro"><h2 id={id}>{title}</h2>{description}</header>
-    <fieldset className="pk-pricing-interval" disabled={pending !== null}><legend>{labels.billingInterval}</legend>
-      {(["monthly", "yearly"] as const).map(value => <label key={value} data-selected={interval === value || undefined}><input type="radio" name={`${id}-interval`} checked={interval === value} onChange={() => { setInterval(value); setSavedName(null); }} /><span>{value === "monthly" ? labels.monthly : labels.yearly}</span></label>)}
-    </fieldset></div>
+    {plans.length ? <fieldset className="pk-pricing-interval" disabled={pending !== null}><legend>{labels.billingInterval}</legend>
+      {(["monthly", "yearly"] as const).map(value => <label key={value} data-selected={interval === value || undefined}><input type="radio" name={`${id}-interval`} checked={interval === value} onChange={() => { setInterval(value); setSavedName(null); setError(null); }} /><span>{value === "monthly" ? labels.monthly : labels.yearly}</span></label>)}
+    </fieldset> : null}</div>
     <div className="pk-content-grid">{plans.map(plan => <article className="pk-content-card pk-pricing-plan" data-recommended={plan.recommended || undefined} data-selected={selection?.id === plan.id && selection.interval === interval || undefined} key={plan.id}>
       <div className="pk-pricing-plan-heading"><div><h3>{plan.name}</h3>{plan.recommended ? <span className="pk-pricing-recommendation">{labels.recommended}</span> : null}</div><p>{plan.description}</p></div>
-      <p className="pk-pricing-price">{interval === "monthly" ? plan.monthly : plan.yearly}</p>
-      <ul>{features.map(feature => <li key={feature.id}><span>{feature.label}</span><strong>{typeof plan.features[feature.id] === "boolean" ? plan.features[feature.id] ? <Check aria-hidden="true" /> : <Minus aria-hidden="true" /> : null}{featureValue(plan.features[feature.id], labels)}</strong></li>)}</ul>
-      <div className="pk-pricing-plan-action">{selection?.id === plan.id && selection.interval === interval ? <p className="pk-pricing-saved"><Check aria-hidden="true" />{labels.selected(interval)}</p> : null}<Button loading={pending === plan.id} disabled={pending !== null} variant={plan.recommended ? "primary" : "outline"} onClick={() => void choose(plan)}>{labels.choose(plan.name)}</Button></div>
+      <p className="pk-pricing-price"><bdi>{interval === "monthly" ? plan.monthly : plan.yearly}</bdi></p>
+      {features.length ? <ul>{features.map(feature => <li key={feature.id}><span>{feature.label}</span><strong>{typeof plan.features[feature.id] === "boolean" ? plan.features[feature.id] ? <Check aria-hidden="true" /> : <Minus aria-hidden="true" /> : null}<bdi>{featureValue(plan.features[feature.id], labels)}</bdi></strong></li>)}</ul> : null}
+      <div className="pk-pricing-plan-action">
+        {selection?.id === plan.id && selection.interval === interval ? <p className="pk-pricing-saved"><Check aria-hidden="true" />{labels.selected(interval)}</p> : null}
+        {error?.id === plan.id ? <p className="pk-content-result" role="alert">{error.message ?? labels.error}</p> : null}
+        <Button aria-busy={pending === plan.id || undefined} aria-disabled={pending !== null || undefined}
+          startIcon={pending === plan.id ? <Spinner aria-hidden="true" /> : null}
+          variant={plan.recommended ? "primary" : "outline"} onClick={() => void choose(plan)}>{labels.choose(plan.name)}</Button>
+      </div>
     </article>)}</div>
     {!plans.length ? <p>{labels.empty}</p> : null}
-    <p className="pk-content-result" role="status">{savedName === null ? "" : labels.saved(savedName)}</p>{error ? <p className="pk-content-result" role="alert">{"fallback" in error ? labels.error : error.message}</p> : null}
+    <p className="pk-visually-hidden" role="status">{savedName === null ? "" : labels.saved(savedName)}</p>
   </section></LocaleDirectionProvider>;
 }
 function featureValue(value: string | boolean | undefined, labels: PricingComparisonLabels) { return value === true ? labels.included : value === false || value === undefined ? labels.notIncluded : value; }

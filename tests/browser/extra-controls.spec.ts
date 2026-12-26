@@ -38,6 +38,32 @@ test("OTP paste keeps one named string, supports editing and respects cancelled 
   await expect(input).toHaveValue("012345");
 });
 
+test("OTP separators stay in the space between groups and move out of the caret's way", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto("/#otp-field");
+  for (const name of ["Verification code", "Recovery code", "Account PIN"]) {
+    const input = page.getByRole("textbox", { name, exact: true });
+    const control = input.locator("..").locator("..");
+    const divider = control.locator(".pk-otp-divider");
+    await expect(divider).toBeVisible();
+    const geometry = await input.evaluate(node => {
+      const style = getComputedStyle(node);
+      const context = document.createElement("canvas").getContext("2d")!;
+      context.font = `${style.fontSize} ${style.fontFamily}`;
+      const advance = context.measureText("0").width + parseFloat(style.letterSpacing);
+      const separator = node.closest(".pk-otp-control")!.querySelector(".pk-otp-divider")!;
+      const center = node.getBoundingClientRect().left + node.clientLeft + (node as HTMLInputElement).maxLength / 2 * advance + parseFloat(style.letterSpacing) / 2;
+      return { overflow: node.scrollWidth - node.clientWidth, offset: Math.abs(separator.getBoundingClientRect().left - center) };
+    });
+    expect(geometry.offset).toBeLessThan(2);
+    expect(geometry.overflow).toBeLessThanOrEqual(1);
+    await input.focus();
+    await expect(divider).toBeHidden();
+    await input.blur();
+    await expect(divider).toBeVisible();
+  }
+});
+
 test("OTP rejects invalid characters, controlled reset restores host value and read-only input stays selectable", async ({ page }) => {
   await page.goto("/#otp-field");
   const verification = page.getByRole("region", { name: "Verification code example" });

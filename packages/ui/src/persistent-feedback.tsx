@@ -145,7 +145,7 @@ function PersistentBannerContent({ contextKey, revision = 0, heading, children, 
     <ActionMessage role="group" tone={tone} icon={icon} heading={<span id={headingId}>{heading}</span>} actions={actions.length || dismissal ? <>
       {actions.map(action => <span key={action.id} className="pk-banner-action">
         <Button ref={node => { if (node) controls.current.set(`action:${action.id}`, node); else controls.current.delete(`action:${action.id}`); }} variant="outline" size="sm" aria-disabled={pending !== null || Boolean(action.unavailable)} aria-busy={pending === `action:${action.id}` || undefined} aria-describedby={action.unavailable ? `${headingId}-${action.id}` : undefined} onClick={() => { void run(`action:${action.id}`); }}>
-          {pending === `action:${action.id}` ? <Spinner size="sm" aria-hidden="true" /> : null}{action.label}
+          {pending === `action:${action.id}` ? <Spinner size="sm" aria-hidden="true" /> : null}<span>{action.label}</span>
         </Button>
         {action.unavailable ? <span id={`${headingId}-${action.id}`} className="pk-banner-note">{action.unavailable}</span> : null}
       </span>)}

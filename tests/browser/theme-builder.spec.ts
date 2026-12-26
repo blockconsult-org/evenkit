@@ -30,6 +30,14 @@ test("theme builder retains invalid drafts, validates hidden appearances and rep
   const original = await accent.inputValue();
   await accent.fill("#ffffff");
   await expect(accent).toHaveValue("#ffffff");
+  const diagnostics = builder.locator(".pk-theme-builder-issues");
+  const summary = diagnostics.locator("summary");
+  await summary.click();
+  await expect(diagnostics).not.toHaveAttribute("open", "");
+  await builder.locator(".pk-theme-builder-issue-link").first().press("Enter");
+  await expect(summary).toBeFocused();
+  await expect(diagnostics).toHaveAttribute("open", "");
+  await expect(page).toHaveURL(/#theme-builder$/);
   await expect(accent).toHaveAttribute("aria-invalid", "true");
   await expect(builder.getByRole("button", { name: "Copy JSON", exact: true })).toBeDisabled();
   await expect(builder.getByRole("button", { name: "Download CSS", exact: true })).toBeDisabled();

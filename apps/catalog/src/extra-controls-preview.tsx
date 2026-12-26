@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type SyntheticEvent } from "react";
 import { Button, Checkbox, DropdownMenuItem, DropdownMenuSeparator, OtpField, SplitButton, TextField } from "@evenkit/ui";
 import "./forms-preview.css";
 
@@ -7,24 +7,31 @@ function OtpExample() {
   const [preventReset, setPreventReset] = useState(false);
   const [code, setCode] = useState("Ab12Cd");
   const [recovery, setRecovery] = useState("");
+  function focusInvalidCode(event: SyntheticEvent<HTMLFormElement>) {
+    // Let the field show its inline error without a second browser popup.
+    if (event.target instanceof HTMLInputElement) {
+      event.preventDefault();
+      event.target.focus();
+    }
+  }
   return <div className="forms-preview forms-preview-stack">
     <section aria-label="Verification code example" className="forms-preview-stack">
-      <header className="forms-preview-header"><h3>Verify your email</h3><p>Enter the six-digit code, or paste it with spaces or dashes.</p></header>
-      <form className="forms-preview-stack" onSubmit={event => {
+      <header className="forms-preview-header"><h3>Email verification</h3><p>Use a sample code. You can paste it with spaces or dashes.</p></header>
+      <form className="forms-preview-stack" onInvalid={focusInvalidCode} onSubmit={event => {
         event.preventDefault(); setSubmitted(`Sample code accepted: ${new FormData(event.currentTarget).get("code")}.`);
       }} onReset={event => { if (preventReset) event.preventDefault(); else setSubmitted(""); }}>
-        <OtpField label="Verification code" name="code" defaultValue="012345" required hint="Use all six digits, including any leading zeroes." />
+        <OtpField label="Verification code" name="code" defaultValue="012345" required hint="Use all six digits, including any leading zeroes." onValueChange={() => setSubmitted("")} />
         <div className="forms-preview-actions"><Button type="submit">Verify code</Button><Button type="reset" variant="outline">Reset code</Button></div>
         <Checkbox label="Keep the code when resetting" checked={preventReset} onCheckedChange={checked => setPreventReset(checked === true)} />
         <p role="status" className="forms-preview-note">{submitted || "This preview does not contact a verification service."}</p>
       </form>
     </section>
     <section aria-label="Recovery code example" className="forms-preview-stack forms-preview-secondary" dir="rtl">
-      <header className="forms-preview-header"><h3>Recovery code</h3><p>Letters and numbers retain their order in a right-to-left layout.</p></header>
-      <form className="forms-preview-stack" onSubmit={event => {
+      <header className="forms-preview-header"><h3>Recovery code</h3><p><bdi>Letters and numbers retain their order in a right-to-left layout.</bdi></p></header>
+      <form className="forms-preview-stack" onInvalid={focusInvalidCode} onSubmit={event => {
         event.preventDefault(); setRecovery(`Recovery code: ${new FormData(event.currentTarget).get("recoveryCode")}.`);
       }} onReset={() => { setCode("Ab12Cd"); setRecovery(""); }}>
-        <OtpField label="Recovery code" name="recoveryCode" codeType="alphanumeric" value={code} onValueChange={setCode} required />
+        <OtpField label="Recovery code" name="recoveryCode" codeType="alphanumeric" value={code} onValueChange={next => { setCode(next); setRecovery(""); }} required />
         <div className="forms-preview-actions"><Button type="submit">Use recovery code</Button><Button type="reset" variant="outline">Reset recovery code</Button></div>
         <p role="status" className="forms-preview-note">{recovery}</p>
       </form>
@@ -42,6 +49,8 @@ function SplitExample() {
   const [disabled, setDisabled] = useState(false);
   const [attempts, setAttempts] = useState(0);
   const [status, setStatus] = useState("Ready to send the sample project.");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [includeFiles, setIncludeFiles] = useState(true);
   const [rtlStatus, setRtlStatus] = useState("");
   const [controlledOpen, setControlledOpen] = useState(false);
   const [keepOpen, setKeepOpen] = useState(false);
@@ -60,25 +69,31 @@ function SplitExample() {
         <SplitButton type="submit" name="action" value="send" menuLabel="More delivery options" groupLabel="Delivery actions"
           loading={pending} disabled={disabled} menu={<>
             <DropdownMenuItem onSelect={() => setStatus("Draft saved in this preview.")}>Save draft</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => { setPending(true); setStatus("Preparing scheduled delivery."); }}>Schedule delivery</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => { setAttempts(count => count + 1); setPending(true); setStatus("Preparing scheduled delivery."); }}>Schedule delivery</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem disabled>Publish when approved</DropdownMenuItem>
           </>}>Send update</SplitButton>
       </form>
       <p role="status" className="forms-preview-note">{status}</p>
-      <p className="forms-preview-note">Send attempts: <span aria-label="Send attempts">{attempts}</span></p>
-      <div className="forms-preview-actions">
-        <Button variant="outline" disabled={!pending} onClick={() => { setPending(false); setStatus("Sample update sent."); }}>Complete send</Button>
-        <Button variant="outline" disabled={!pending} onClick={() => { setPending(false); setStatus("The sample update could not be sent. Try again."); }}>Fail send</Button>
-        <Button variant="ghost" onClick={() => setDisabled(current => !current)}>{disabled ? "Enable delivery actions" : "Disable delivery actions"}</Button>
+      <div className="forms-preview-stack forms-preview-secondary">
+        <header className="forms-preview-header">
+          <h4>Simulate delivery</h4>
+          <p>Send attempts: <span aria-label="Send attempts">{attempts}</span></p>
+        </header>
+        <div className="forms-preview-actions">
+          <Button variant="outline" disabled={!pending} onClick={() => { setPending(false); setStatus("Sample update sent."); }}>Complete send</Button>
+          <Button variant="outline" disabled={!pending} onClick={() => { setPending(false); setStatus("The sample update could not be sent. Try again."); }}>Fail send</Button>
+          <Button variant="ghost" onClick={() => setDisabled(current => !current)}>{disabled ? "Enable delivery actions" : "Disable delivery actions"}</Button>
+        </div>
       </div>
     </section>
     <section aria-label="Long label and RTL example" className="forms-preview-stack forms-preview-secondary" dir="rtl">
       <SplitButton variant="outline" fullWidth dir="rtl" groupLabel="Archive actions" menuLabel="More archive actions"
-        onClick={() => setRtlStatus("The completed project was archived in this preview.")}
-        menu={<DropdownMenuItem onSelect={() => setRtlStatus("Archive settings opened in this preview.")}>Archive settings</DropdownMenuItem>}>
-        Archive the completed project and its supporting documents
+        onClick={() => setRtlStatus(includeFiles ? "Project and documents archived." : "Project archived. Documents kept in the workspace.")}
+        menu={<DropdownMenuItem onSelect={() => setSettingsOpen(value => !value)}>{settingsOpen ? "Close archive settings" : "Archive settings"}</DropdownMenuItem>}>
+        {includeFiles ? "Archive the completed project and its supporting documents" : "Archive the completed project"}
       </SplitButton>
+      {settingsOpen && <Checkbox label="Include supporting documents" checked={includeFiles} onCheckedChange={next => { setIncludeFiles(next === true); setRtlStatus(""); }} />}
       <p role="status" className="forms-preview-note">{rtlStatus}</p>
     </section>
     <section aria-label="Controlled menu example" className="forms-preview-stack forms-preview-secondary">

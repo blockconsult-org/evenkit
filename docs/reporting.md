@@ -1,6 +1,6 @@
 # Dashboards and reporting
 
-Inventory coverage: H05, K01, K02, K03, K07 and O01. The catalog routes are `statistic`, `chart-frame`, `line-chart`, `bar-chart`, `reporting-controls` and `dashboard`. Each route includes a complete copyable example.
+Inventory coverage: H05, K01, K02, K03, K07 and O01. The catalog routes are `statistic`, `chart-frame`, `line-chart`, `bar-chart`, `reporting-controls`, `dashboard` and `chart-extensions`. Each route includes a complete copyable example.
 
 The kit renders values and report states. Applications own queries, metric definitions, aggregation, comparison arithmetic, currency conversion, export generation and storage. The dashboard is editable source in [registry/blocks/dashboard.tsx](../registry/blocks/dashboard.tsx), so applications can change its sections and connect their own data.
 
@@ -38,7 +38,7 @@ Add `className="pk-statistic-group"` to a `Grid` whose direct children are stati
 | Prop | Contract |
 | --- | --- |
 | `title`, `unit` | Required visible chart name and measurement unit. All series in a chart use this unit. |
-| `data` | Ordered `ChartDatum[]`: stable `id`, full `label`, and `values` keyed by series ID. |
+| `data` | Each `ChartDatum` has a stable `id`, a full `label` and `values` keyed by series ID. An optional `shortLabel` replaces the category label on narrow line, area and bar axes. The inspector and table retain the full label. |
 | `series` | Up to six `ChartSeries` objects with stable `id`, full `label` and optional `color` from 1 through 6. The array order controls legend and series order. |
 | `description` | Optional explanation, caveats or host-provided summary. |
 | `categoryLabel` | Name for the category column, such as Day or Region. Defaults to Category. |
@@ -50,7 +50,7 @@ Add `className="pk-statistic-group"` to a `Grid` whose direct children are stati
 
 Series and row IDs must be nonempty and unique within their arrays. Keep them stable when replacing data. Numbers must be finite measurements within `Number.MAX_SAFE_INTEGER / 6` in magnitude. Nonfinite values, `null`, absent keys and `undefined` are missing. Invalid IDs, too many series and out-of-range values show a contract error instead of plotting misleading geometry. Validate untrusted responses at the application's API boundary.
 
-Zero is a measurement and stays in the plot, tooltip and table. Missing line/area values leave gaps; the adapter does not connect them. A dataset of zeros has a usable zero baseline. Empty arrays and datasets with no measurements show an empty message; existing rows with missing values remain available in the table.
+Zero is a measurement and stays in the plot, tooltip and table. A short stroke at the baseline marks each zero in a grouped bar chart and each stack whose reported values are all zero. Missing line and area values leave gaps. Empty arrays and datasets with no measurements show an empty message. Existing rows with missing values remain available in the table.
 
 Rows are equally spaced categories. Time series must arrive sorted and aggregated into the intended buckets, with explicit missing rows. The adapter does not parse timestamps, select a timezone, resample, interpolate missing values or infer elapsed time from labels. Irregular temporal spacing requires an application-specific adapter. Use explicit display timezones when formatting timestamp labels. Avoid comparisons between different units or incompatible aggregation periods.
 
@@ -108,7 +108,7 @@ export function RegionalOrders() {
 
 ## Frame, legend, tooltips and table
 
-Every chart uses `ChartFrame`. Its figure includes a named caption, context, legend, state message, chart inspector and a native `View data table` disclosure. Loading and errors hide the old plot and data table. The table uses a caption, column/row headers, full labels and the same numeric formatter as the chart.
+Every chart uses `ChartFrame`. Its figure includes a named caption, context, legend, state message, chart inspector and a native `View data table` disclosure. Loading and errors hide the old plot and data table. In a custom frame, put findings that depend on the measurements in `summary` and persistent context in `description`. The summary and legend appear only with a valid plot. The table uses a caption, column/row headers, full labels and the same numeric formatter as the chart.
 
 Tab reaches the plot, then its visible inspector, then the data table disclosure. In the plot, Arrow Right/Down moves to the next category, Left/Up to the previous, Home/End to the endpoints, and Escape dismisses details. In the inspector, arrow and Page keys scroll long content; Shift+Tab returns to the plot, and Escape returns focus to the plot and dismisses the inspector. Pointer inspection and keyboard inspection use the same `ChartTooltip` content. In RTL, controls and text follow document direction; plot coordinates and category order retain their source order. Keyboard movement follows that plotted order. The table disclosure and its scroll region are keyboard accessible.
 
@@ -144,7 +144,7 @@ Preparing, progress and ready states also accept an optional `message`. The prep
 
 The host starts and cancels work, rejects stale job results, invalidates prepared files when the applied report changes, and owns URL creation/revocation. Bind each job to its query snapshot. Disable export while the draft differs from the applied report, or explicitly tell the user which snapshot will be exported. Validate supplied download URLs at the application's boundary. Do not set ready merely because a request started; it means the file is available. The kit never performs queries, calculates metrics, generates files or uploads data.
 
-The [reporting controls catalog example](../apps/catalog/src/reporting-entries.ts) includes a complete draft/apply wrapper with invalidation callbacks. The live preview advances export states manually and supplies a prepared CSV fixture. These preview transitions are not an export implementation.
+The [reporting controls catalog example](../apps/catalog/src/reporting-entries.ts) includes a complete draft/apply wrapper with invalidation callbacks. The live preview prepares a sample CSV from the applied choices. Open **Try export states** to pause automatic completion and test progress, cancellation or failure. The controls example exports the first two time buckets, and the dashboard exports all displayed buckets. Missing values have blank cells.
 
 ## Editable dashboard block
 
@@ -156,4 +156,4 @@ The block composes the kit's PageHeader, ReportingControls, Statistic, LineChart
 
 Focused regressions cover missing values versus zero, grouped/stacked numeric behavior, state transitions, keyboard inspection, export recovery and prepared-file invalidation. The reporting browser checks exercise the catalog in eight themes, both color modes, narrow layouts, RTL, reduced motion and visible focus. Package verification compiles the public APIs and copied block in independent consumers.
 
-No pie, donut, scatter, heatmap, real-time transport, drilldown routing or export backend is included. These charts are categorical summaries with at most six series. Screen-reader application testing and physical touch-device testing should accompany adoption in a production reporting flow; the data table is always the complete textual alternative.
+The [extended charts](./content-reporting-workflows.md) include donut, sparkline, scatter and heatmap examples. Applications own real-time transport, drilldown routing and export backends. Test screen readers and physical touch devices before adopting these components in a production reporting flow. Each chart provides a data table as a textual alternative.

@@ -22,19 +22,32 @@ test("extended charts inspect zero and missing measurements and recover from err
   await page.keyboard.press("End");
   await expect(scatter.getByRole("tooltip")).toContainText("Team D");
   await expect(scatter.getByRole("tooltip")).toContainText("Not available");
+  await scatter.locator("summary").click();
+  await expect(scatter.getByRole("columnheader")).toHaveText(["Category", "Effort (hours)", "Completed tasks"]);
+  await page.evaluate(() => { document.documentElement.dir = "rtl"; });
+  // The SVG starts at its physical left edge in either writing direction.
+  for (const selector of [".pk-sparkline-range", ".pk-scatter-x-ticks", ".pk-heatmap-columns", ".pk-heatmap-scale > div"]) {
+    const positions = await page.locator(selector).evaluate(group => Array.from(group.children, child => child.getBoundingClientRect().left));
+    expect(positions.length).toBeGreaterThan(1);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+  }
   await page.getByRole("combobox", { name: "Report state", exact: true }).selectOption("error");
   await expect(sparkline.getByRole("alert")).toContainText("could not be loaded");
+  await expect(sparkline.locator(".pk-chart-description")).toHaveCount(0);
   await sparkline.getByRole("button", { name: "Retry", exact: true }).click();
   await expect(plot).toBeVisible();
   await page.getByRole("combobox", { name: "Report state", exact: true }).selectOption("empty");
   await expect(sparkline.getByRole("status")).toContainText("No measurements");
+  await expect(page.locator(".pk-chart-description")).toHaveCount(0);
 });
 
 test("website example retries pricing, filters resources, and restores gallery focus", async ({ page }) => {
   await page.goto("/#website-content");
   await page.getByLabel("Fail next plan selection").check();
-  await page.getByRole("button", { name: "Choose Team", exact: true }).click();
+  const chooseTeam = page.getByRole("button", { name: "Choose Team", exact: true });
+  await chooseTeam.press("Enter");
   await expect(page.getByRole("alert")).toContainText("could not be saved");
+  await expect(chooseTeam).toBeFocused();
   await expect(page.getByText("Selected · Monthly", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Choose Team", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Team selected" })).toBeVisible();
@@ -44,6 +57,11 @@ test("website example retries pricing, filters resources, and restores gallery f
   await page.getByRole("combobox", { name: "Content type", exact: true }).selectOption("case-study");
   await expect(page.getByRole("button", { name: "Read Atelier project journal" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Read Run a weekly review" })).toHaveCount(0);
+  const read = page.getByRole("button", { name: "Read Atelier project journal" });
+  await read.press("Enter");
+  await expect(page.getByRole("dialog")).toContainText("spring catalogue");
+  await page.keyboard.press("Escape");
+  await expect(read).toBeFocused();
   await page.getByRole("button", { name: "Clear resource filters", exact: true }).click();
   await expect(page.getByRole("searchbox", { name: "Search resources" })).toBeFocused();
   await expect(page.getByRole("button", { name: "Read Run a weekly review" })).toBeVisible();

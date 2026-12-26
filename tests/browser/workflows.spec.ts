@@ -73,6 +73,7 @@ test("file selection rejects invalid files, retains accepted native values and p
   await expect(page.getByRole("alert")).toContainText("exceeds the size limit");
   await input.setInputFiles([{ name: "third.txt", mimeType: "text/plain", buffer: Buffer.from("Third") }, { name: "fourth.txt", mimeType: "text/plain", buffer: Buffer.from("Fourth") }]);
   await expect(selected.getByRole("listitem")).toHaveCount(3);
+  await expect(page.getByRole("status").filter({ hasText: "Current native selection" })).toHaveCount(0);
   await expect(page.getByRole("alert")).toContainText("file count limit");
   expect(await input.evaluate(element => Array.from((element as HTMLInputElement).files ?? []).map(file => file.name))).toEqual(["notes.txt", "notes.txt", "third.txt"]);
   await page.getByRole("button", { name: "Clear files", exact: true }).click();
@@ -82,7 +83,9 @@ test("file selection rejects invalid files, retains accepted native values and p
   expect(await input.evaluate(element => (element as HTMLInputElement).files?.length)).toBe(0);
   await input.setInputFiles(note);
   await expect(selected.getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("button", { name: "Read selected files" }).click();
   await page.getByRole("button", { name: "Remove notes.txt" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Current native selection" })).toHaveCount(0);
   await expect(input).toBeFocused();
   expect(await input.evaluate(element => (element as HTMLInputElement).files?.length)).toBe(0);
   await input.evaluate(element => { const node = element as HTMLInputElement; node.value = ""; node.dispatchEvent(new Event("cancel")); });

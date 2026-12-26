@@ -4,13 +4,14 @@ import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
 import * as RadioPrimitive from "@radix-ui/react-radio-group";
 import * as SwitchPrimitive from "@radix-ui/react-switch";
 import * as ToggleGroupPrimitive from "@radix-ui/react-toggle-group";
-import { forwardRef, useEffect, useId, useRef, useState, type ComponentPropsWithoutRef, type FormEvent, type ReactNode } from "react";
+import { forwardRef, useCallback, useEffect, useId, useRef, useState, type ComponentPropsWithoutRef, type FormEvent, type ReactNode } from "react";
 import { Button, type ButtonProps, type ControlSize } from "./button.js";
 import { classes } from "./classes.js";
 import { useFieldDescription } from "./field-frame.js";
 import { Spinner } from "./feedback.js";
 import { CheckIcon, CircleAlertIcon, CopyIcon } from "./icons.js";
 import { IconButton } from "./icon-button.js";
+import { useInheritedDirection } from "./use-inherited-direction.js";
 import { useChoiceState } from "./use-choice-state.js";
 import { LocaleDirectionProvider, useComponentLabels, useLocale, useLocaleDirection } from "./localization.js";
 
@@ -142,11 +143,12 @@ function RadioGroupControl({ label, options, hint, error, controlSize = "md", id
   const validation = useChoiceValidation(error, props.form, "radio");
   const [value, changeValue] = useChoiceState(props.value, props.defaultValue, "", next => { validation.clear(); onValueChange?.(next); }, validation.region, props.form, "radio");
   const description = useFieldDescription({ id, hint, error: validation.error, describedBy });
+  const controlDirection = useInheritedDirection(validation.region, dir);
   const navigationIntent = useRef<{ from: EventTarget } | null>(null);
   const labelId = `${description.controlId}-label`;
   return <div ref={validation.region} dir={dir} onInvalidCapture={validation.onInvalidCapture} className="pk-radio-field" data-size={controlSize}>
     <span className="pk-choice-legend" id={labelId}>{label}</span>
-    <RadioPrimitive.Root {...props} dir={dir} ref={forwardedRef} id={description.controlId} className={classes(segmented ? "pk-segmented-control" : "pk-radio-group", className)} data-size={controlSize}
+    <RadioPrimitive.Root {...props} dir={controlDirection} ref={forwardedRef} id={description.controlId} className={classes(segmented ? "pk-segmented-control" : "pk-radio-group", className)} data-size={controlSize}
       orientation={orientation} aria-labelledby={labelId} aria-describedby={description.descriptionIds} aria-invalid={description.hasError ? true : invalid}
       value={value} onValueChange={changeValue}
       onKeyDownCapture={event => {
@@ -175,13 +177,13 @@ function RadioGroupControl({ label, options, hint, error, controlSize = "md", id
         const optionDescription = option.description == null ? undefined : `${optionId}-description`;
         return segmented ? <RadioPrimitive.Item key={option.value} value={option.value} disabled={option.disabled} className="pk-segmented-item"
           id={optionId} aria-labelledby={`${optionId}-label`} aria-describedby={optionDescription}>
-          <span id={`${optionId}-label`}>{option.label}</span>{optionDescription ? <span className="pk-choice-hint" id={optionDescription}>{option.description}</span> : null}
+          <span id={`${optionId}-label`}>{option.label}</span>{optionDescription ? <span className="pk-choice-hint" id={optionDescription}>{typeof option.description === "string" ? <bdi>{option.description}</bdi> : option.description}</span> : null}
         </RadioPrimitive.Item> : <div key={option.value} className="pk-choice-field" data-size={controlSize}>
           <RadioPrimitive.Item id={optionId} value={option.value} disabled={option.disabled} className="pk-radio-control" aria-describedby={optionDescription}>
             <span className="pk-radio-circle" aria-hidden="true"><RadioPrimitive.Indicator className="pk-radio-dot" /></span>
           </RadioPrimitive.Item>
           <label htmlFor={optionId} className="pk-choice-label">{option.label}</label>
-          {optionDescription ? <span className="pk-choice-hint" id={optionDescription}>{option.description}</span> : null}
+          {optionDescription ? <span className="pk-choice-hint" id={optionDescription}>{typeof option.description === "string" ? <bdi>{option.description}</bdi> : option.description}</span> : null}
         </div>;
       })}
     </RadioPrimitive.Root>
@@ -246,7 +248,14 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(function Toggle
 export type ToggleGroupProps = ComponentPropsWithoutRef<typeof ToggleGroupPrimitive.Root> & { controlSize?: ControlSize };
 export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(function ToggleGroup({ className, controlSize = "md", ...props }, ref) {
   const dir = useLocaleDirection();
-  return <ToggleGroupPrimitive.Root {...props} dir={props.dir ?? dir} ref={ref} className={classes("pk-toggle-group", className)} data-size={controlSize} />;
+  const root = useRef<HTMLDivElement>(null);
+  const controlDirection = useInheritedDirection(root, props.dir ?? dir, "parent");
+  const attach = useCallback((node: HTMLDivElement | null) => {
+    root.current = node;
+    if (typeof ref === "function") return ref(node);
+    if (ref) ref.current = node;
+  }, [ref]);
+  return <ToggleGroupPrimitive.Root {...props} dir={controlDirection} ref={attach} className={classes("pk-toggle-group", className)} data-size={controlSize} />;
 });
 
 export type ToggleGroupItemProps = ComponentPropsWithoutRef<typeof ToggleGroupPrimitive.Item>;
@@ -291,6 +300,7 @@ export const CopyAction = forwardRef<HTMLButtonElement, CopyActionProps>(functio
   }, []);
   useEffect(() => { attempt.current += 1; setStatus("idle"); }, [text]);
   async function copy() {
+    if (status === "copying") return;
     const current = ++attempt.current;
     setStatus("copying");
     try {
@@ -336,7 +346,7 @@ export const Progress = forwardRef<HTMLProgressElement, ProgressProps>(function 
   const complete = amount === limit;
   const text = valueText ?? (amount === undefined ? messages.indeterminate : complete ? messages.complete(locale) : messages.value(amount / limit, locale));
   return <div className="pk-measurement" dir={props.dir ?? dir} data-complete={complete || undefined}>
-    <div className="pk-measurement-heading"><label htmlFor={controlId}>{label}</label><span id={`${controlId}-value`}>{complete ? <CheckIcon size="sm" aria-hidden="true" /> : null}{text}</span></div>
+    <div className="pk-measurement-heading"><label htmlFor={controlId}>{label}</label><span dir="auto" id={`${controlId}-value`}>{complete ? <CheckIcon size="sm" aria-hidden="true" /> : null}{text}</span></div>
     <div className="pk-progress-track" dir={props.dir}>
       <progress {...props} ref={ref} id={controlId} className={classes("pk-progress", className)} max={limit} value={amount}
         aria-valuetext={text} aria-describedby={[describedBy, `${controlId}-value`].filter(Boolean).join(" ")} />
@@ -367,7 +377,7 @@ export const Meter = forwardRef<HTMLMeterElement, MeterProps>(function Meter(
   const amount = Number.isFinite(value) ? Math.max(lower, Math.min(upper, value)) : lower;
   const text = valueText ?? messages.value(amount, upper, locale);
   return <div className="pk-measurement" dir={props.dir ?? dir}>
-    <div className="pk-measurement-heading"><label htmlFor={controlId}>{label}</label><span id={`${controlId}-value`}>{text}</span></div>
+    <div className="pk-measurement-heading"><label htmlFor={controlId}>{label}</label><span dir="auto" id={`${controlId}-value`}>{text}</span></div>
     <meter {...props} ref={ref} id={controlId} className={classes("pk-meter", className)} min={lower} max={upper} value={amount}
       aria-valuetext={text} aria-describedby={[describedBy, `${controlId}-value`].filter(Boolean).join(" ")} />
   </div>;

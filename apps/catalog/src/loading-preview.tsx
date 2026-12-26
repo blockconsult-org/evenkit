@@ -27,10 +27,12 @@ export function LoadingPreview() {
   return (
     <div className="loading-workbench">
       <section className="loading-section" aria-label="Project loading example">
-        <div className="loading-section-heading"><h3>Reload a project</h3><p>The placeholders keep the card's shape while the sample project reloads. Reload again to restart the wait.</p></div>
+        <div className="loading-section-heading"><h3>Reload a project</h3><p>Watch the placeholders replace the sample project while it reloads.</p></div>
         <div className="loading-live-example">
-          <div><Button variant="outline" aria-busy={loading} startIcon={loading ? <Spinner size="sm" aria-hidden="true" /> : <RotateCcwIcon size="sm" />} onClick={reload}>Reload project</Button></div>
-          <p className="loading-live-status" role="status" aria-label="Project loading status" aria-atomic="true">{loading ? "Loading project details…" : "Project details ready."}</p>
+          <div className="loading-live-actions">
+            <Button variant="outline" aria-busy={loading} startIcon={loading ? <Spinner size="sm" aria-hidden="true" /> : <RotateCcwIcon size="sm" />} onClick={reload}>Reload project</Button>
+            <p className="loading-live-status" role="status" aria-label="Project loading status" aria-atomic="true">{loading ? "Loading project details…" : "Project details ready."}</p>
+          </div>
           <div className="loading-project-card" role="region" aria-label="Project details" aria-busy={loading} data-loading={loading}>
             <div className="loading-project-content" aria-hidden={loading || undefined}>
               <div className="loading-project-header">
@@ -42,16 +44,15 @@ export function LoadingPreview() {
             </div>
             {loading && <div className="loading-project-placeholder" aria-hidden="true">
               <div className="loading-project-header"><Skeleton variant="avatar" size="md" /><div className="loading-placeholder-intro"><Skeleton variant="text" size="lg" /><Skeleton variant="text" size="sm" /></div></div>
-              <div className="loading-placeholder-description"><Skeleton variant="text" /><Skeleton variant="text" /><Skeleton variant="text" /></div>
+              <div className="loading-placeholder-description"><Skeleton variant="text" /><Skeleton variant="text" /></div>
               <div className="loading-placeholder-meta"><Skeleton variant="block" /><Skeleton variant="block" /></div>
             </div>}
           </div>
-          <p className="loading-caption">Fictional project data. No service is contacted.</p>
         </div>
       </section>
 
       <section className="loading-section" aria-label="Spinner sizes">
-        <div className="loading-section-heading"><h3>Small indicators for short waits</h3><p>Use one status message for the operation. These spinner samples are decorative.</p></div>
+        <div className="loading-section-heading"><h3>Spinner sizes</h3><p>These spinners are decorative. The reload button above shares one status message with the project.</p></div>
         <ul className="loading-spinner-samples" role="list">
           {sizes.map(({ size, label }) => <li key={size}><span className="loading-spinner-slot"><Spinner size={size} aria-hidden="true" /></span><span className="loading-sample-description"><span>{label}</span><span>{foundation.icon.size[size]}</span></span></li>)}
         </ul>
@@ -59,7 +60,7 @@ export function LoadingPreview() {
       </section>
 
       <section className="loading-section" aria-label="Skeleton shapes">
-        <div className="loading-section-heading"><h3>Match the content that will arrive</h3><p>Text, avatar, and block placeholders reserve space without adding another announcement.</p></div>
+        <div className="loading-section-heading"><h3>Skeleton sizes</h3><p>Text, avatar, and block placeholders reserve space without adding another announcement.</p></div>
         <div className="loading-shape-grid">
           <div className="loading-shape-card"><h4>Text</h4><div className="loading-shape-samples">{sizes.map(({ size, label, textHeight }) => <div key={size}><span className="loading-sample-description"><span>{label}</span><span>{textHeight}</span></span><Skeleton variant="text" size={size} /></div>)}</div></div>
           <div className="loading-shape-card"><h4>Avatar</h4><div className="loading-shape-samples">{sizes.map(({ size, label }) => <div key={size}><span className="loading-sample-description"><span>{label}</span><span>{foundation.control.height[size]}</span></span><Skeleton variant="avatar" size={size} /></div>)}</div></div>

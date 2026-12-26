@@ -48,6 +48,8 @@ test("chart inspection preserves missing measurements, zero and focus during dat
   await hostAction(page, "Use shorter period");
   await expect(plot).toBeFocused();
   await expect(tooltip).toContainText("Monday");
+  await expect(figure.locator(".pk-chart-period")).toHaveText("19–20 October 2026");
+  await expect(figure.locator(".pk-chart-description")).not.toContainText("Wednesday");
   await hostAction(page, "Use full week");
   await plot.press("End");
   await plot.press("Home");
@@ -79,6 +81,7 @@ test("chart loading, empty and failed states recover without displaying stale me
   await expect(figure.getByRole("table")).toHaveCount(0);
   await expect(figure).toContainText("Loading chart");
   await expect(figure.locator(".pk-chart-svg")).toHaveCount(0);
+  await expect(figure.locator(".pk-chart-description, .pk-chart-legend")).toHaveCount(0);
   await expect(figure.locator(".pk-chart-interaction")).toHaveAttribute("tabindex", "-1");
   await chooseOption(page, "Chart state", "Empty");
   await expect(figure).toContainText("No measurements for this period.");
@@ -180,6 +183,7 @@ test("line, area and bar adapters draw missing, grouped and signed stacked value
       return { horizontal, stacked: plot?.dataset.stacked === "true", direct: read("direct"), partner: read("partner"), returns: read("returns"), zero: horizontal ? zero.x1.baseVal.value : zero.y1.baseVal.value };
     });
     const { horizontal, stacked, direct, partner, returns, zero } = geometry;
+    await expect(figure.locator(".pk-chart-zero-marker")).toHaveCount(stacked ? 1 : 2);
     if (horizontal) {
       expect(direct.x).toBeCloseTo(zero);
       expect(partner.x).toBeCloseTo(stacked ? direct.x + direct.width : zero);
@@ -223,6 +227,7 @@ test("statistics distinguish zero from missing and dashboard controls update hos
   await expect(history.locator(".pk-chart-line")).toHaveCount(2);
   await page.evaluate(() => { document.documentElement.dir = "rtl"; });
   for (const [target, first, second] of [
+    [dashboard.getByRole("combobox", { name: "Period", exact: true }), "19", "25"],
     [dashboard.locator(".pk-statistic-number").nth(1), "6", "7"],
     [history.locator(".pk-chart-period"), "19", "25"],
   ] as const) {
@@ -249,4 +254,12 @@ test("statistics distinguish zero from missing and dashboard controls update hos
   await expect(dashboard.getByRole("group", { name: "Report summary", exact: true })).not.toContainText("6 of 7");
   await expect(dashboard.getByRole("table", { name: "Order reporting coverage", exact: true })).toBeVisible();
   await expect(dashboard.locator("time").first()).toHaveAttribute("datetime", "2026-10-25T09:00:00Z");
+  await dashboard.getByRole("button", { name: "Export report", exact: true }).click();
+  const download = dashboard.getByRole("link", { name: "Download export", exact: true });
+  await expect(download).toBeVisible();
+  const csv = decodeURIComponent((await download.getAttribute("href")) ?? "");
+  expect(csv).toContain("October 2026,All regions,1–7 October,204");
+  expect(csv).toContain("October 2026,All regions,22–28 October,\r\n");
+  expect(csv).not.toContain("Monday");
+  expect(csv).not.toContain("Previous period");
 });

@@ -46,8 +46,8 @@ function SelectItem({ option }: { option: SelectOption }) {
   return (
     <SelectPrimitive.Item className="pk-select-item" value={option.value} disabled={option.disabled ?? false} textValue={option.label} aria-describedby={option.description ? descriptionId : undefined} data-described={!!option.description || undefined}>
       <span className="pk-select-item-copy">
-        <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
-        {option.description ? <span className="pk-select-description" id={descriptionId}>{option.description}</span> : null}
+        <SelectPrimitive.ItemText><bdi>{option.label}</bdi></SelectPrimitive.ItemText>
+        {option.description ? <span className="pk-select-description" id={descriptionId}><bdi>{option.description}</bdi></span> : null}
       </span>
       <SelectPrimitive.ItemIndicator className="pk-select-indicator" aria-hidden="true"><CheckIcon /></SelectPrimitive.ItemIndicator>
     </SelectPrimitive.Item>
@@ -105,7 +105,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
   return (
     <SelectPrimitive.Root {...rootProps} open={open && !disabled} onOpenChange={(nextOpen) => setOpen(nextOpen && !disabled && !trigger.current?.matches(":disabled"))}>
       <SelectPrimitive.Trigger {...props} dir={dir} ref={setTrigger} type="button" className={classes("pk-select", className)} data-size={controlSize}>
-        <span className="pk-select-value"><SelectPrimitive.Value placeholder={placeholder} /></span>
+        <span className="pk-select-value"><SelectPrimitive.Value placeholder={<bdi>{placeholder}</bdi>} /></span>
         <SelectPrimitive.Icon className="pk-select-chevron" aria-hidden="true"><ChevronDownIcon /></SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
       <SelectPrimitive.Portal container={container}>
@@ -128,7 +128,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
             {hasOptions ? options.map((option) => (
               "options" in option ? option.options.length > 0 ? (
                 <SelectPrimitive.Group key={`group:${option.id}`} className="pk-select-group">
-                  <SelectPrimitive.Label className="pk-select-group-label">{option.label}</SelectPrimitive.Label>
+                  <SelectPrimitive.Label className="pk-select-group-label"><bdi>{option.label}</bdi></SelectPrimitive.Label>
                   {option.options.map((item) => <SelectItem key={`item:${item.value}`} option={item} />)}
                 </SelectPrimitive.Group>
               ) : null : <SelectItem key={`item:${option.value}`} option={option} />

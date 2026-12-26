@@ -68,7 +68,7 @@ export function NewPasswordPage({ onSubmit, contextKey, validatePassword, passwo
   });
 
   return (
-    <AuthLayout dir={dir} brand={brand} title={title === undefined ? labels.newPasswordTitle : title} description={description === undefined ? labels.newPasswordDescription : description} footer={footer} contentAs={contentAs} headingAs={headingAs} className={className}>
+    <AuthLayout dir={dir} brand={brand} title={title === undefined ? labels.newPasswordTitle : title} description={description === undefined && recoveryState === "ready" && !submission.succeeded ? labels.newPasswordDescription : description} footer={footer} contentAs={contentAs} headingAs={headingAs} className={className}>
       {recoveryState !== "ready" ? (
         <div ref={recoveryNoticeRef} className="pk-auth-recovery" role="status" tabIndex={-1}>
           <CircleAlertIcon size="lg" />

@@ -26,7 +26,7 @@ export interface CsvImportLabels {
   loaded: (rows: number, locale: string) => string; previewReady: string; importing: string; stopping: string;
   finished: (cancelled: boolean, imported: number, remaining: number, locale: string) => string;
   mappingSummary: (mapped: number, fields: number, locked: boolean, locale: string) => string; sample: (value: string) => string;
-  summary: (counts: { waiting: number; invalid: number; duplicates: number; imported: number; failed: number }, locale: string) => string;
+  summary: (counts: { waiting: number; invalid: number; duplicates: number; imported: number; failed: number; skipped?: number }, locale: string) => string;
   remaining: (count: number, locale: string) => string; issue: (issue: CsvIssue, locale: string) => string;
 }
 declare module "./localization.js" { interface KitMessageCatalog { csvImport: CsvImportLabels } }
@@ -37,17 +37,17 @@ const defaultLabels: CsvImportLabels = {
   mapping: "Column mapping", mappingHint: "Match each destination field to a column in your file.", destination: "Destination field", sourceColumn: "CSV column", sampleValue: "Sample value", required: " (required)", chooseColumn: "Choose a column", omitColumn: "Do not import",
   duplicateRecords: "Duplicate records", duplicateSkip: "Skip duplicates", duplicateError: "Report duplicates as errors", duplicateAllow: "Import duplicates", duplicateHint: "Choose how to handle records with the same matching key.", preview: "Preview rows",
   results: "Import results", reviewRows: "Review your rows", total: "Total rows", imported: "Imported", ready: "Ready to import", attention: "Need attention", duplicates: "Duplicates skipped",
-  busy: "Import in progress", complete: "Import complete", readyTitle: "Ready when you are", noReady: "No rows are ready to import",
+  busy: "Import in progress", complete: "Import complete", readyTitle: "Import valid rows only", noReady: "No rows are ready to import",
   busyHint: "You can stop after the current row settles.", retryHint: "Retry picks up the remaining rows. Imported rows stay saved.", reportHint: "Download the report to review rows that were not imported.", successHint: "Every row was imported successfully.",
   noReadyHint: "Review the mapping or download the report to correct your source file.", invalidHint: "Valid rows can be imported now. Download the report to fix invalid rows.", readyHint: "Check the preview, then import the ready rows.",
   retry: "Retry remaining rows", importValid: "Import valid rows", cancelling: "Cancelling…", cancel: "Cancel import", download: "Download error report", caption: "CSV import rows", empty: "No rows to import", emptyHint: "Choose a CSV with at least one data row.", restart: "Start a new import",
   sourceLine: "Source line", status: "Status", errors: "Errors", extraSourceCells: "Extra source cells", statusText: status => statusText[status], reportStatus: status => status,
   fileSummary: (rows, columns, locale) => `${formatCount(rows, locale)} data ${rows === 1 ? "row" : "rows"} · ${formatCount(columns, locale)} source ${columns === 1 ? "column" : "columns"}`,
   fileHelp: (rows, bytes, locale) => `UTF-8, comma-separated, with a header row. Up to ${new Intl.NumberFormat(locale).format(rows)} rows and ${new Intl.NumberFormat(locale).format(Math.round(bytes / 1024))} KB.`,
-  loaded: (rows, locale) => `${formatCount(rows, locale)} rows loaded. Review the column mapping.`, previewReady: "Preview ready. Review invalid rows before importing.", importing: "Importing rows…", stopping: "Stopping after the current row settles…",
-  finished: (cancelled, imported, remaining, locale) => `${cancelled ? "Import stopped." : "Import finished."} ${formatCount(imported, locale)} imported; ${formatCount(remaining, locale)} rows remain to import.`,
+  loaded: (rows, locale) => `${formatCount(rows, locale)} ${rows === 1 ? "row" : "rows"} loaded. Review the column mapping.`, previewReady: "Preview ready. Check the rows before importing.", importing: "Importing rows…", stopping: "Stopping after the current row settles…",
+  finished: (cancelled, imported, remaining, locale) => `${cancelled ? "Import stopped." : "Import finished."} ${formatCount(imported, locale)} imported. ${formatCount(remaining, locale)} ${remaining === 1 ? "row remains" : "rows remain"} to import.`,
   mappingSummary: (mapped, fields, locked, locale) => `${formatCount(mapped, locale)} of ${formatCount(fields, locale)} fields mapped${locked ? " · Locked for this import" : ""}`, sample: value => `Sample: ${value || "—"}`,
-  summary: (counts, locale) => `${formatCount(counts.waiting, locale)} ready to import · ${formatCount(counts.invalid, locale)} invalid · ${formatCount(counts.duplicates, locale)} duplicates skipped · ${formatCount(counts.imported, locale)} imported · ${formatCount(counts.failed, locale)} failed or cancelled`,
+  summary: (counts, locale) => `${formatCount(counts.waiting, locale)} ready to import · ${formatCount(counts.invalid, locale)} invalid · ${formatCount(counts.duplicates, locale)} ${counts.duplicates === 1 ? "duplicate" : "duplicates"} skipped · ${formatCount(counts.imported, locale)} imported · ${formatCount(counts.failed, locale)} failed or cancelled${counts.skipped ? ` · ${formatCount(counts.skipped, locale)} skipped by the importer` : ""}`,
   remaining: (count, locale) => `${formatCount(count, locale)} ${count === 1 ? "row still needs" : "rows still need"} to be imported`, issue: csvIssueMessage,
 };
 type ImportNotice = { kind: "loaded"; count: number } | { kind: "previewReady" | "importing" | "stopping" } | { kind: "finished"; cancelled: boolean; imported: number; remaining: number };
@@ -225,7 +225,7 @@ export function CsvImport({ title, fields, onImportRow, duplicateKey, existingKe
     requestAnimationFrame(() => { if (mounted.current && generation.current === current) fileRef.current?.focus(); });
   }
   const columns: readonly DataTableColumn<CsvImportRow>[] = useMemo(() => [
-    { id: "line", header: labels.sourceLine, accessor: row => formatCount(row.line, locale), sortable: false },
+    { id: "line", header: labels.sourceLine, align: "end", accessor: row => formatCount(row.line, locale), sortable: false },
     ...fields.map(field => ({ id: `field-${field.id}`, header: field.label, accessor: (row: CsvImportRow) => row.record[field.id] ?? "", sortable: false, overflow: "wrap" as const })),
     { id: "status", header: labels.status, accessor: row => labels.statusText(row.status), cell: row => <Badge tone={statusTone[row.status]} size="sm" dot>{labels.statusText(row.status)}</Badge>, sortable: false },
     { id: "errors", header: labels.errors, accessor: row => row.messages.join("; "), sortable: false, overflow: "wrap" },
@@ -235,6 +235,8 @@ export function CsvImport({ title, fields, onImportRow, duplicateKey, existingKe
   const duplicates = rows?.filter(row => row.status === "duplicate").length ?? 0;
   const imported = rows?.filter(row => row.status === "success").length ?? 0;
   const failed = rows?.filter(row => row.status === "error" || row.status === "cancelled").length ?? 0;
+  const skipped = rows?.filter(row => row.status === "skipped").length ?? 0;
+  const attention = invalid + failed + skipped;
   const complete = started && !busy && waiting === 0;
   const currentStep = complete ? "complete" : started ? "import" : rows ? "review" : csv ? "mapping" : "upload";
   const mappedCount = fields.filter(field => mapping[field.id]).length;
@@ -250,7 +252,7 @@ export function CsvImport({ title, fields, onImportRow, duplicateKey, existingKe
     ]} />
     <div className="pk-csv-upload" data-loaded={csv ? "" : undefined} data-locked={started || undefined}>
       <span className="pk-csv-file-icon" aria-hidden="true">{csv ? <FileTextIcon /> : <UploadIcon />}</span>
-      <div className="pk-csv-file-copy"><strong>{csv ? filename : labels.choose}</strong><p>{csv ? labels.fileSummary(csv.rows.length, csv.headers.length, locale) : labels.uploadHint}</p></div>
+      <div className="pk-csv-file-copy"><strong>{csv ? <bdi>{filename}</bdi> : labels.choose}</strong><p>{csv ? labels.fileSummary(csv.rows.length, csv.headers.length, locale) : labels.uploadHint}</p></div>
       <div className="pk-csv-file-control"><Label htmlFor={`${id}-file`} className="pk-visually-hidden">{labels.file}</Label><Input ref={fileRef} id={`${id}-file`} type="file" accept=".csv,text/csv" disabled={busy || reading || started} aria-describedby={`${id}-file-help`} onChange={event => void readFile(event.target.files?.[0])} /></div>
       <p id={`${id}-file-help`} className="pk-csv-file-help">{labels.fileHelp(limits?.maxRows ?? 10_000, limits?.maxBytes ?? 5 * 1024 * 1024, locale)}</p>
     </div>
@@ -270,9 +272,9 @@ export function CsvImport({ title, fields, onImportRow, duplicateKey, existingKe
         </fieldset>
       </details>
       {rows && <div className="pk-csv-preview"><h3 ref={headingRef} tabIndex={-1}>{started ? labels.results : labels.reviewRows}</h3>
-        <div className="pk-csv-summary" aria-hidden="true"><div><strong>{formatCount(rows.length, locale)}</strong><span>{labels.total}</span></div><div data-tone={started ? "success" : "accent"}><strong>{formatCount(started ? imported : waiting, locale)}</strong><span>{started ? labels.imported : labels.ready}</span></div><div data-tone={invalid + failed ? "danger" : undefined}><strong>{formatCount(invalid + failed, locale)}</strong><span>{labels.attention}</span></div><div><strong>{formatCount(duplicates, locale)}</strong><span>{labels.duplicates}</span></div></div>
-        <p className="pk-visually-hidden">{labels.summary({ waiting, invalid, duplicates, imported, failed }, locale)}</p>
-        <div className="pk-csv-next" data-state={busy ? "busy" : complete ? "complete" : failed || !waiting ? "attention" : "ready"}><div><strong>{busy ? labels.busy : started ? waiting ? labels.remaining(waiting, locale) : labels.complete : waiting ? labels.readyTitle : labels.noReady}</strong><p>{busy ? labels.busyHint : started ? waiting ? labels.retryHint : downloadUrl ? labels.reportHint : labels.successHint : !waiting ? labels.noReadyHint : invalid ? labels.invalidHint : labels.readyHint}</p></div>
+        <div className="pk-csv-summary" aria-hidden="true"><div><strong>{formatCount(rows.length, locale)}</strong><span>{labels.total}</span></div><div data-tone={started ? "success" : "accent"}><strong>{formatCount(started ? imported : waiting, locale)}</strong><span>{started ? labels.imported : labels.ready}</span></div><div data-tone={attention ? "danger" : undefined}><strong>{formatCount(attention, locale)}</strong><span>{labels.attention}</span></div><div><strong>{formatCount(duplicates, locale)}</strong><span>{labels.duplicates}</span></div></div>
+        <p className="pk-visually-hidden">{labels.summary({ waiting, invalid, duplicates, imported, failed, skipped }, locale)}</p>
+        <div className="pk-csv-next" data-state={busy ? "busy" : complete ? "complete" : failed || !waiting ? "attention" : "ready"}><div><strong>{busy ? labels.busy : started ? waiting ? labels.remaining(waiting, locale) : labels.complete : waiting ? labels.readyTitle : labels.noReady}</strong><p>{busy ? labels.busyHint : started ? waiting ? labels.retryHint : attention || duplicates ? labels.reportHint : labels.successHint : !waiting ? labels.noReadyHint : invalid ? labels.invalidHint : labels.readyHint}</p></div>
           <div className="pk-csv-actions">{!complete && <Button ref={importButtonRef} loading={busy} disabled={!waiting} onClick={() => void runImport()}>{started ? labels.retry : labels.importValid}</Button>}{busy && <Button ref={cancelButtonRef} variant="outline" onClick={cancel} disabled={cancelling}>{cancelling ? labels.cancelling : labels.cancel}</Button>}{downloadUrl && <ButtonLink variant="outline" href={downloadUrl} download="import-errors.csv" startIcon={<DownloadIcon size="sm" />}>{labels.download}</ButtonLink>}</div>
         </div>
         <DataTable data={displayRows ?? []} columns={columns} getRowId={row => row.id} caption={labels.caption} searchable={false} initialPageSize={10} emptyTitle={labels.empty} emptyDescription={labels.emptyHint} />

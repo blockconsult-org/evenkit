@@ -38,6 +38,29 @@ test("expanded details retry and collapse restore focus without losing remote se
   await expect(footer(page)).toHaveText("1–200 of 800 records · 0 selected");
 });
 
+test("expanded details stay inside the table viewport while panning in either direction", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/#expanded-table-rows");
+  await row(page, 1).getByRole("button", { name: "Show details for Project 0001" }).click();
+  await expect(page.locator(".pk-table-row-details")).toContainText("belongs to Studio");
+  const scroll = page.locator(".pk-data-table-scroll");
+  for (const dir of ["ltr", "rtl"] as const) {
+    for (const end of [false, true]) {
+      await scroll.evaluate((element, config) => {
+        element.setAttribute("dir", config.dir);
+        element.scrollLeft = config.end ? (config.dir === "rtl" ? -1 : 1) * element.scrollWidth : 0;
+      }, { dir, end });
+      await expect.poll(() => scroll.evaluate(element => {
+        const viewport = element.getBoundingClientRect();
+        return ["caption > span", ".pk-table-row-details"].every(selector => {
+          const content = element.querySelector(selector)!.getBoundingClientRect();
+          return content.left >= viewport.left && content.right <= viewport.right;
+        });
+      })).toBe(true);
+    }
+  }
+});
+
 test("virtual navigation reaches unmounted rows and preserves offscreen drafts and row positions", async ({ page }) => {
   await page.goto("/#virtualized-table");
   await expect(footer(page)).toContainText("of 1,200 records");
@@ -49,6 +72,10 @@ test("virtual navigation reaches unmounted rows and preserves offscreen drafts a
   await expect(row(page, 180)).toBeFocused();
   await expect(row(page, 180)).toHaveAttribute("aria-rowindex", "181");
   await expect(row(page, 180)).toBeInViewport();
+  await expect.poll(() => row(page, 180).evaluate(element => {
+    const header = element.closest("table")!.querySelector("thead")!.getBoundingClientRect();
+    return element.getBoundingClientRect().top - header.bottom;
+  })).toBeGreaterThanOrEqual(-1);
   await page.keyboard.press("Tab");
   await expect(row(page, 180).getByRole("button", { name: "Show details for Project 0180", exact: true })).toBeFocused();
   await row(page, 180).getByRole("button", { name: "Edit Owner of Project 0180", exact: true }).click();

@@ -44,8 +44,25 @@ export function StatusPreview() {
 
   return (
     <div className="status-workbench">
+      <section className="status-section" aria-label="Export recovery example">
+        <div className="status-section-heading"><h3>Retry a project export</h3><p>This sample runs locally and does not download a file.</p></div>
+        {exportState === "dismissed" ? <p className="status-dismissed" role="status">Message dismissed.</p> : (
+          <ActionMessage
+            tone={ready ? "success" : retrying ? "info" : "error"}
+            heading={<h4>{ready ? "Export ready" : retrying ? "Retrying export" : "Export did not finish"}</h4>}
+            actions={<>
+              {!ready && <Button key="retry" ref={retryRef} size="sm" variant="outline" loading={retrying} onClick={retryExport}>Retry export</Button>}
+              <Tooltip key="dismiss"><TooltipTrigger asChild><Button ref={dismissRef} size="sm" variant="ghost" shape="icon" aria-label="Dismiss message" onClick={dismiss}><XIcon size="sm" /></Button></TooltipTrigger><TooltipContent>Dismiss message</TooltipContent></Tooltip>
+            </>}
+          >
+            {ready ? "All 12 project files were included." : retrying ? "Gathering 12 project files…" : "Your files are unchanged. Try again or dismiss this message."}
+          </ActionMessage>
+        )}
+        <div><Button ref={resetRef} size="sm" variant="outline" onClick={reset}>Reset example</Button></div>
+      </section>
+
       <section className="status-section" aria-label="Badge examples">
-        <div className="status-section-heading"><h3>Labels for state and progress</h3><p>Pair a short label with a tone, dot, or decorative icon.</p></div>
+        <div className="status-section-heading"><h3>Project status badges</h3></div>
         <div className="status-badge-group">
           <span className="status-sample-label">Soft tones</span>
           <div className="status-badge-row"><Badge>Draft</Badge><Badge tone="accent" icon={<ClockIcon />}>In progress</Badge><Badge tone="success" dot>Active</Badge><Badge tone="warning" icon={<TriangleAlertIcon />}>Needs review</Badge><Badge tone="danger" icon={<CircleAlertIcon />}>Failed</Badge></div>
@@ -72,34 +89,17 @@ export function StatusPreview() {
       </section>
 
       <section className="status-section" aria-label="Message tone examples">
-        <div className="status-section-heading"><h3>Short status messages</h3><p>Icons distinguish success, information, warnings, and errors.</p></div>
+        <div className="status-section-heading"><h3>Message tones</h3></div>
         <div className="status-message-stack">
-          <ActionMessage role="note" tone="success">Your preview is ready to review.</ActionMessage>
+          <ActionMessage role="note" tone="success">The project is ready for review.</ActionMessage>
           <ActionMessage role="note" tone="info">Changes remain in this preview.</ActionMessage>
           <ActionMessage role="note" tone="warning">Check the project name and recipients before sharing.</ActionMessage>
-          <ActionMessage role="note" tone="error">Example failure: your changes could not be saved. Try again.</ActionMessage>
+          <ActionMessage role="note" tone="error">Your changes could not be saved. Try again.</ActionMessage>
         </div>
       </section>
 
-      <section className="status-section" aria-label="Export recovery example">
-        <div className="status-section-heading"><h3>Recover from an error</h3><p>Retry the sample export or dismiss the message. This example stays in your browser.</p></div>
-        {exportState === "dismissed" ? <p className="status-dismissed" role="status">Message dismissed.</p> : (
-          <ActionMessage
-            tone={ready ? "success" : retrying ? "info" : "error"}
-            heading={<h4>{ready ? "Export ready" : retrying ? "Retrying export" : "Export did not finish"}</h4>}
-            actions={<>
-              {!ready && <Button key="retry" ref={retryRef} size="sm" variant="outline" loading={retrying} onClick={retryExport}>Retry export</Button>}
-              <Tooltip key="dismiss"><TooltipTrigger asChild><Button ref={dismissRef} size="xs" variant="ghost" shape="icon" aria-label="Dismiss message" onClick={dismiss}><XIcon size="sm" /></Button></TooltipTrigger><TooltipContent>Dismiss message</TooltipContent></Tooltip>
-            </>}
-          >
-            {ready ? "The sample export is ready. No file was created or downloaded." : retrying ? "Preparing the fictional project export in this preview…" : "The fictional project export could not be prepared. Retry to preview recovery; no service is contacted."}
-          </ActionMessage>
-        )}
-        <div><Button ref={resetRef} size="sm" variant="outline" onClick={reset}>Reset example</Button></div>
-      </section>
-
       <section className="status-section" aria-label="Static message examples">
-        <div className="status-section-heading"><h3>Context without an interruption</h3><p>These static examples use a note role. The recovery example above announces changes.</p></div>
+        <div className="status-section-heading"><h3>Static notes</h3><p>These notes stay on the page without announcing changes.</p></div>
         <div className="status-message-grid">
           <ActionMessage role="note" tone="warning" heading={<h4>Review before sharing</h4>}>
             <p>Check the project name and recipients before sharing the next update.</p>
