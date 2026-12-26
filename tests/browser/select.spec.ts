@@ -164,11 +164,12 @@ test("long select labels, RTL geometry, and coarse-pointer rows remain usable", 
   try {
     const touchPage = await touch.newPage();
     await touchPage.goto(new URL("/#select", page.url()).href);
-    expect((await touchPage.getByRole("combobox", { name: "Long option labels", exact: true }).boundingBox())?.height).toBe(48);
+    // Firefox can report a fractional bounding box such as 43.99997 for a 44px row.
+    expect((await touchPage.getByRole("combobox", { name: "Long option labels", exact: true }).boundingBox())?.height).toBeCloseTo(48, 3);
     const visibility = touchPage.getByRole("combobox", { name: "Project visibility", exact: true });
-    expect((await visibility.boundingBox())?.height).toBe(44);
+    expect((await visibility.boundingBox())?.height).toBeCloseTo(44, 3);
     await visibility.click();
-    expect((await touchPage.getByRole("option", { name: "Private", exact: true }).boundingBox())?.height).toBe(44);
+    expect((await touchPage.getByRole("option", { name: "Private", exact: true }).boundingBox())?.height).toBeCloseTo(44, 3);
   } finally {
     await touch.close();
   }

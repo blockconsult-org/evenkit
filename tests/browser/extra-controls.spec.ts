@@ -52,7 +52,9 @@ test("OTP separators stay in the space between groups and move out of the caret'
       context.font = `${style.fontSize} ${style.fontFamily}`;
       const advance = context.measureText("0").width + parseFloat(style.letterSpacing);
       const separator = node.closest(".pk-otp-control")!.querySelector(".pk-otp-divider")!;
-      const center = node.getBoundingClientRect().left + node.clientLeft + (node as HTMLInputElement).maxLength / 2 * advance + parseFloat(style.letterSpacing) / 2;
+      // Firefox includes the input padding in clientLeft. Use the actual CSS border and padding once.
+      const start = node.getBoundingClientRect().left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+      const center = start + (node as HTMLInputElement).maxLength / 2 * advance - parseFloat(style.letterSpacing) / 2;
       return { overflow: node.scrollWidth - node.clientWidth, offset: Math.abs(separator.getBoundingClientRect().left - center) };
     });
     expect(geometry.offset).toBeLessThan(2);
