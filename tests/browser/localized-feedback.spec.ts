@@ -1,0 +1,37 @@
+import { expect, test } from "@playwright/test";
+
+test("localized feedback keeps provider fallback and instance overrides across portals", async ({ page }) => {
+  await page.goto("/#localization");
+  const section = page.getByRole("region", { name: "Localized feedback examples", exact: true });
+  await expect(section.getByRole("status", { name: "Wird geladen", exact: true })).toBeVisible();
+  await expect(section.getByRole("status", { name: "Local progress", exact: true })).toBeVisible();
+  await expect(section.getByRole("navigation", { name: "Seitennavigation", exact: true }).getByRole("status")).toHaveText("Seite 1.234 von 1.235");
+  await section.getByRole("button", { name: "Open translated dialog", exact: true }).click();
+  const translated = page.getByRole("dialog", { name: "Translated dialog", exact: true });
+  await expect(translated).toHaveAttribute("dir", "rtl");
+  await translated.getByRole("button", { name: "Dialog schließen", exact: true }).click();
+  await expect(translated).not.toBeVisible();
+  await section.getByRole("button", { name: "Open local dialog", exact: true }).click();
+  const local = page.getByRole("dialog", { name: "Local dialog", exact: true });
+  await expect(local).toHaveAttribute("dir", "ltr");
+  await local.getByRole("button", { name: "Local dialog help", exact: true }).focus();
+  const tooltip = page.locator(".pk-tooltip-content").filter({ hasText: "Local direction also reaches this tooltip." });
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toHaveAttribute("dir", "ltr");
+  await local.getByRole("button", { name: "Close this panel", exact: true }).click();
+  await expect(local).not.toBeVisible();
+  await section.getByRole("button", { name: "Explicit LTR menu", exact: true }).click();
+  await expect(page.getByRole("menu").filter({ hasText: "First destination" })).toHaveAttribute("dir", "ltr");
+  await page.keyboard.press("Escape");
+  await section.getByRole("button", { name: "Konto von Maya", exact: true }).click();
+  const account = page.getByRole("menu").filter({ hasText: "Darstellung" });
+  await expect(account).toHaveAttribute("dir", "rtl");
+  await expect(account.getByRole("menuitemradio", { name: "Dark", exact: true })).toBeVisible();
+  await expect(account.getByRole("menuitem", { name: "Session beenden", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await section.getByRole("button", { name: "Show localized toast", exact: true }).click();
+  const stack = page.locator(".pk-toast-stack").filter({ hasText: "Localized toast message" });
+  await expect(stack).toHaveAttribute("dir", "rtl");
+  await stack.getByRole("button", { name: "Hinweis schließen", exact: true }).click();
+  await expect(stack).not.toBeVisible();
+});

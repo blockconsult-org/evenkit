@@ -1,0 +1,22 @@
+{
+  "name": "kit-next-consumer",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "next build", "typecheck": "tsc --noEmit", "start": "next start --hostname 127.0.0.1" },
+  "dependencies": {
+    "@evenkit/tokens": "0.1.0",
+    "@evenkit/ui": "0.1.0",
+    "@hookform/resolvers": "7.0.7",
+    "react-hook-form": "7.92.0",
+    "zod": "4.6.7",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "typescript": "6.0.3"
+  }
+}

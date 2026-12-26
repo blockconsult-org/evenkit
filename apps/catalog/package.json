@@ -1,0 +1,22 @@
+{
+  "name": "@evenkit/catalog",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "portless run --name evenkit vite --host 127.0.0.1",
+    "dev:direct": "vite --host 127.0.0.1 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 5173",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@evenkit/tokens": "0.2.1",
+    "@evenkit/ui": "0.2.1",
+    "@hookform/resolvers": "7.0.7",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "7.92.0",
+    "zod": "4.6.7"
+  }
+}

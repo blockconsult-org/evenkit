@@ -1,0 +1,96 @@
+import { expect, test } from "@playwright/test";
+
+test("search and article diagnostics retranslate without reloading or replacing the query", async ({ page }) => {
+  await page.goto("/#localization");
+  const region = page.getByRole("region", { name: "Localized help example" });
+  const search = region.getByTestId("localized-help-search");
+  await search.getByRole("searchbox").fill("invalid");
+  await expect(search.getByRole("alert")).toHaveText("The search service returned an invalid page.Retry search");
+  const requests = await search.getByLabel("Search requests").textContent();
+  const articles = region.getByTestId("localized-help-articles");
+  await articles.locator(".pk-search-result-link").click();
+  await expect(articles.getByRole("alert")).toContainText("The help service returned a different article. Try again.");
+  await region.getByRole("button", { name: "Translate help controls" }).click();
+  await expect(search.getByRole("searchbox", { name: "Hilfe suchen" })).toHaveValue("invalid");
+  await expect(search.getByRole("alert")).toHaveText("Die Suchantwort ist ungültig.Suche wiederholen");
+  await expect(search.getByLabel("Search requests")).toHaveText(requests!);
+  await expect(articles.getByRole("alert")).toContainText("Der Dienst hat einen anderen Artikel geliefert.");
+  await expect(articles.locator(".pk-help-center")).toHaveAttribute("dir", "rtl");
+  await search.getByRole("searchbox").fill("empty-error");
+  await expect(search.getByRole("alert")).toHaveText("Die Suche ist fehlgeschlagen.Suche wiederholen");
+});
+
+test("support drafts, pending failures and cancellation notices survive language changes", async ({ page }) => {
+  await page.goto("/#localization");
+  const region = page.getByRole("region", { name: "Localized help example" });
+  const form = region.getByTestId("localized-support");
+  await form.getByRole("textbox", { name: "Your name", exact: true }).fill("Alex");
+  await form.getByRole("textbox", { name: "Email address", exact: true }).fill("alex@example.com");
+  await form.getByRole("textbox", { name: "Subject", exact: true }).fill("Project files");
+  const message = form.getByRole("textbox", { name: "How can we help?", exact: true });
+  await message.fill("Please help with the project upload.");
+  await page.clock.install();
+  await form.getByRole("button", { name: "Send request", exact: true }).click();
+  await region.getByRole("button", { name: "Translate help controls" }).click();
+  await expect(form.getByRole("button", { name: "Senden abbrechen", exact: true })).toBeVisible();
+  await page.clock.runFor(700);
+  await expect(form.getByRole("alert")).toHaveText("Die Anfrage konnte nicht gesendet werden.");
+  await expect(message).toHaveValue("Please help with the project upload.");
+  await form.getByRole("button", { name: "Anfrage senden", exact: true }).click();
+  await form.getByRole("button", { name: "Senden abbrechen", exact: true }).click();
+  await region.getByRole("button", { name: "Translate help controls" }).click();
+  await expect(form.getByRole("status")).toContainText("Sending was cancelled. Your message is still here.");
+  await page.clock.runFor(700);
+  await expect(form.getByRole("alert")).toHaveCount(0);
+  await expect(message).toHaveValue("Please help with the project upload.");
+});
+
+test("onboarding failure and tour controls follow locale while host step content remains", async ({ page }) => {
+  await page.goto("/#localization");
+  const region = page.getByRole("region", { name: "Localized help example" });
+  const onboarding = region.locator(".pk-product-onboarding");
+  await onboarding.getByRole("button", { name: "Try setup action" }).click();
+  await expect(onboarding.getByRole("alert")).toHaveText("This step could not be completed. Try again.");
+  await region.getByRole("button", { name: "Translate help controls" }).click();
+  await expect(onboarding.getByRole("alert")).toHaveText("Der Schritt konnte nicht abgeschlossen werden.");
+  await expect(onboarding.getByRole("heading", { name: "Setup example" })).toBeVisible();
+  const launcher = onboarding.getByRole("button", { name: "Einführung starten" });
+  await launcher.click();
+  const dialog = page.getByRole("dialog", { name: "Your workspace" });
+  await expect(dialog).toHaveAttribute("dir", "rtl");
+  await expect(dialog).toContainText("Schritt 1 von 1");
+  await expect(dialog).toContainText("Host tour description.");
+  await dialog.getByRole("button", { name: "Einführung schließen" }).click();
+  await expect(launcher).toBeFocused();
+});
+
+test("delayed search, article and support success respect focus moved outside the request", async ({ page }) => {
+  await page.goto("/#localization");
+  const region = page.getByRole("region", { name: "Localized help example" });
+  const search = region.getByTestId("localized-help-search");
+  const outside = region.getByRole("button", { name: "Translate help controls" });
+  await expect(search.locator(".pk-search-results").getByRole("status")).toHaveText("2 results");
+  await region.getByRole("button", { name: "Allow help success" }).click();
+  await page.clock.install();
+  await search.getByRole("button", { name: "Next page", exact: true }).click();
+  await outside.focus();
+  await page.clock.runFor(700);
+  await expect(search).toContainText("Page 2 of 2");
+  await expect(outside).toBeFocused();
+  const articles = region.getByTestId("localized-help-articles");
+  await articles.locator(".pk-search-result-link").click();
+  await outside.focus();
+  await page.clock.runFor(700);
+  await expect(articles.locator(".pk-help-article")).toContainText("Host article content.");
+  await expect(outside).toBeFocused();
+  const form = region.getByTestId("localized-support");
+  await form.getByRole("textbox", { name: "Your name", exact: true }).fill("Alex");
+  await form.getByRole("textbox", { name: "Email address", exact: true }).fill("alex@example.com");
+  await form.getByRole("textbox", { name: "Subject", exact: true }).fill("Project files");
+  await form.getByRole("textbox", { name: "How can we help?", exact: true }).fill("Please help with the project upload.");
+  await form.getByRole("button", { name: "Send request", exact: true }).click();
+  await outside.focus();
+  await page.clock.runFor(700);
+  await expect(form.getByRole("status")).toContainText("HOST-2048");
+  await expect(outside).toBeFocused();
+});

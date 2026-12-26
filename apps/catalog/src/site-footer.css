@@ -1,0 +1,60 @@
+.site-footer {
+  color: var(--pk-color-fg-muted);
+  font: 400 13px/1.6 var(--pk-font-family-sans);
+  -webkit-font-smoothing: antialiased;
+}
+.site-footer-catalog {
+  --site-accent: var(--pk-color-accent);
+  padding-inline: clamp(20px, 5vw, 72px);
+  border-block-start: 1px solid var(--pk-color-border);
+}
+.site-provider, .site-attribution, .site-provider nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--pk-space-3) var(--pk-space-6);
+}
+.site-provider {
+  max-width: 1200px;
+  margin-inline: auto;
+  justify-content: space-between;
+  padding-block: var(--pk-space-6);
+}
+.home-footer + .site-provider { border-block-start: 1px solid var(--pk-color-border); }
+.site-attribution { gap: var(--pk-space-1) var(--pk-space-5); }
+.site-attribution img { display: block; width: 124px; height: auto; }
+.site-attribution p { margin: 0; text-wrap: pretty; }
+.site-attribution strong { color: var(--pk-color-fg); font-weight: var(--pk-font-weight-medium); white-space: nowrap; }
+.site-provider a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pk-space-2);
+  min-height: var(--pk-layout-touch);
+  font-weight: var(--pk-font-weight-medium);
+  color: inherit;
+  text-decoration: none;
+}
+.site-provider a:hover { color: var(--site-accent); }
+.site-provider a:focus-visible {
+  outline: var(--pk-border-width-thick) solid var(--pk-color-ring);
+  outline-offset: var(--pk-space-1);
+  border-radius: var(--pk-radius-sm);
+}
+.site-github::before {
+  content: "";
+  width: 17px;
+  height: 17px;
+  background: currentColor;
+  mask: url("/github.svg") center / contain no-repeat;
+}
+@media (max-width: 640px) {
+  .site-provider { padding-block: var(--pk-space-4); }
+  .site-provider nav { gap: 0 var(--pk-space-4); font-size: 12px; }
+  .site-attribution { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 379px) {
+  .site-footer-catalog nav { display: grid; grid-template-columns: repeat(2, 1fr); width: 100%; }
+}
+@media (forced-colors: active) {
+  .site-github::before { background: LinkText; }
+}

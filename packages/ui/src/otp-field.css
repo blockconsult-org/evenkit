@@ -1,0 +1,7 @@
+.pk-otp-field { min-inline-size: 0; max-inline-size: 100%; }
+.pk-otp-control { position: relative; inline-size: fit-content; max-inline-size: 100%; font-family: var(--pk-font-family-mono); font-size: var(--pk-font-size-xl); }
+.pk-otp-control .pk-otp-input { box-sizing: border-box; inline-size: calc(var(--pk-otp-length) * (1ch + var(--pk-space-3)) + var(--pk-space-3)); max-inline-size: 100%; padding-inline: var(--pk-space-3); font-family: inherit; font-size: inherit; font-variant-numeric: tabular-nums; letter-spacing: var(--pk-space-3); text-align: start; }
+.pk-otp-divider { position: absolute; inset-inline-start: calc(var(--pk-space-3) + var(--pk-otp-offset) * (1ch + var(--pk-space-3)) - var(--pk-space-1-5)); inset-block: var(--pk-space-3); border-inline-start: var(--pk-border-width-hairline) solid var(--pk-color-border-strong); pointer-events: none; }
+.pk-otp-control:has(.pk-otp-input:disabled) .pk-otp-divider { opacity: var(--pk-opacity-disabled); }
+/* Long codes retain native horizontal text scrolling on narrow containers. */
+.pk-otp-control:has(.pk-otp-input:focus) .pk-otp-divider { visibility: hidden; }

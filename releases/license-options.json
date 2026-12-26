@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "status": "selected-and-applied",
+  "scope": [
+    "original Evenkit code",
+    "redistributable inherited token material"
+  ],
+  "exclude": [
+    "third-party components and dependency notices retain their existing terms"
+  ],
+  "packagePaths": [
+    "packages/tokens/package.json",
+    "packages/ui/package.json",
+    "packages/auth-next/package.json"
+  ],
+  "options": {
+    "internal": {
+      "packageMetadata": {
+        "private": true,
+        "license": "UNLICENSED"
+      },
+      "rootMetadata": {
+        "private": true,
+        "license": "UNLICENSED"
+      },
+      "licenseText": null,
+      "publication": "disabled",
+      "notice": "No public distribution grant is selected. Preserve existing third-party notices."
+    },
+    "mit": {
+      "packageMetadata": {
+        "private": false,
+        "license": "MIT",
+        "publishConfig": {
+          "registry": "https://registry.npmjs.org",
+          "access": "public",
+          "tag": "next"
+        }
+      },
+      "rootMetadata": {
+        "private": true,
+        "license": "MIT"
+      },
+      "licenseText": "https://opensource.org/license/mit",
+      "substitutions": [
+        "YEAR: owner-approved year or years",
+        "COPYRIGHT HOLDER: owner-approved legal holder"
+      ],
+      "publication": "requires owner release authorization and verified registry ownership"
+    },
+    "apache-2.0": {
+      "packageMetadata": {
+        "private": false,
+        "license": "Apache-2.0",
+        "publishConfig": {
+          "registry": "https://registry.npmjs.org",
+          "access": "public",
+          "tag": "next"
+        }
+      },
+      "rootMetadata": {
+        "private": true,
+        "license": "Apache-2.0"
+      },
+      "licenseText": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "noticeDestinations": [
+        "NOTICE",
+        "packages/tokens/NOTICE",
+        "packages/ui/NOTICE",
+        "packages/auth-next/NOTICE"
+      ],
+      "noticeTemplate": "Evenkit\nCopyright [OWNER-APPROVED YEARS] [OWNER-APPROVED HOLDER]\n\nThird-party material retains the notices in each package's PROVENANCE.md and licenses directory.\n",
+      "publication": "requires owner release authorization and verified registry ownership"
+    }
+  },
+  "afterSelection": [
+    "The internal option was selected on 2026-11-19 and applied to the root and all three package manifests; matching lockfile license metadata is synchronized.",
+    "Keep private:true, license:UNLICENSED, no publishConfig, and all existing third-party notices. No LICENSE or NOTICE granting new distribution terms is created for this option.",
+    "Regenerate and verify internal candidate tarballs after metadata or source changes; verify the exact final tarballs in independent consumers before internal adoption.",
+    "MIT and Apache-2.0 remain unselected alternatives. Any future public distribution requires a new owner decision, redistribution authority, completed license/notice artifacts, registry access verification, and explicit publication authorization."
+  ],
+  "selectedOption": "internal",
+  "decision": {
+    "date": "2026-11-19",
+    "source": "Owner instruction in the project conversation",
+    "instruction": "Keep packages internal and private",
+    "publication": "disabled",
+    "appliedMetadata": {
+      "private": true,
+      "license": "UNLICENSED"
+    },
+    "publicDistributionGrant": false
+  },
+  "futurePublicDistributionInputs": [
+    "copyright holder",
+    "copyright year or years",
+    "authority to redistribute the inherited Apple Minimal token contract",
+    "chosen option",
+    "decision reference",
+    "registry organization owner and visibility"
+  ],
+  "publicLicenseDestinations": [
+    "LICENSE",
+    "packages/tokens/LICENSE",
+    "packages/ui/LICENSE",
+    "packages/auth-next/LICENSE"
+  ]
+}

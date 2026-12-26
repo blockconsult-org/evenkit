@@ -1,0 +1,45 @@
+.pk-document-workspace { min-width: 0; color: var(--pk-color-fg); }
+.pk-document-workspace-header { display: flex; align-items: center; gap: var(--pk-space-3); margin-block-end: var(--pk-space-4); }
+.pk-document-workspace-icon { display: grid; place-items: center; flex: none; width: var(--pk-space-10); height: var(--pk-space-10); border: var(--pk-border-width-hairline) solid var(--pk-color-border); border-radius: var(--pk-radius-md); color: var(--pk-color-accent); background: var(--pk-color-surface); }
+.pk-document-workspace-header h3 { margin: 0; font-size: var(--pk-font-size-lg); font-weight: var(--pk-font-weight-semibold); line-height: var(--pk-font-line-height-snug); }
+.pk-document-workspace-header p { margin: var(--pk-space-1) 0 0; color: var(--pk-color-fg-muted); font-size: var(--pk-font-size-sm); line-height: var(--pk-font-line-height-normal); }
+.pk-document-workspace-panes { display: grid; grid-template-columns: minmax(0, var(--pk-workspace-sidebar, 30%)) var(--pk-space-3) minmax(0, 1fr); min-height: calc(var(--pk-space-16) * 7); border: var(--pk-border-width-hairline) solid var(--pk-color-border); border-radius: var(--pk-radius-lg); background: var(--pk-color-bg-muted); overflow: clip; }
+.pk-document-workspace-sidebar { min-width: 0; padding: var(--pk-space-3); background: var(--pk-color-surface); }
+.pk-document-workspace-detail { min-width: 0; padding: var(--pk-space-5); }
+.pk-document-workspace-context { display: flex; align-items: center; flex-wrap: wrap; gap: var(--pk-space-2); margin-block-end: var(--pk-space-4); padding-block-end: var(--pk-space-3); border-block-end: var(--pk-border-width-hairline) solid var(--pk-color-border); color: var(--pk-color-fg-muted); }
+.pk-document-workspace-context[hidden] { display: none; }
+.pk-document-workspace-location { display: flex; align-items: center; gap: var(--pk-space-1-5); flex: 1; min-width: 0; margin: 0; font-size: var(--pk-font-size-xs); line-height: var(--pk-font-line-height-normal); }
+.pk-document-workspace-location svg { flex: none; }
+.pk-document-workspace-location span { min-width: 0; overflow-wrap: anywhere; }
+.pk-document-workspace-kind { padding: var(--pk-space-0-5) var(--pk-space-1-5); border: var(--pk-border-width-hairline) solid var(--pk-color-border); border-radius: var(--pk-radius-sm); font-size: var(--pk-font-size-xs); }
+.pk-document-workspace-detail:focus-visible { outline: var(--pk-border-width-thick) solid var(--pk-color-ring); outline-offset: calc(var(--pk-border-width-thick) * -1); }
+.pk-document-workspace-detail .pk-document-editor-canvas { padding: var(--pk-space-3); }
+.pk-document-workspace-detail .pk-document-editor-rich, .pk-document-workspace-detail .pk-document-editor-source, .pk-document-workspace-detail .pk-document-editor-preview { padding: var(--pk-space-5); }
+.pk-document-workspace-detail .pk-document-editor-autosave { display: none; }
+.pk-document-workspace-resizer { display: grid; place-items: center; touch-action: none; cursor: col-resize; background: var(--pk-color-surface); border-inline-end: var(--pk-border-width-hairline) solid var(--pk-color-border); }
+.pk-document-workspace-resizer::after { content: ""; width: var(--pk-border-width-thick); height: var(--pk-space-10); border-radius: var(--pk-radius-full); background: var(--pk-color-border-strong); }
+.pk-document-workspace-resizer:hover::after, .pk-document-workspace-resizer:focus-visible::after { background: var(--pk-color-accent); }
+.pk-document-workspace-resizer:focus-visible { outline: var(--pk-border-width-thick) solid var(--pk-color-ring); outline-offset: calc(var(--pk-border-width-thick) * -1); }
+.pk-document-workspace-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--pk-space-3); min-height: calc(var(--pk-space-16) * 6); max-width: var(--pk-layout-form); margin-inline: auto; padding: var(--pk-space-6); box-sizing: border-box; text-align: center; }
+.pk-document-workspace-state-icon { display: grid; place-items: center; width: var(--pk-space-16); height: var(--pk-space-16); margin-block-end: var(--pk-space-1); border: var(--pk-border-width-hairline) solid var(--pk-color-border); border-radius: var(--pk-radius-lg); color: var(--pk-color-accent); background: var(--pk-color-surface); box-shadow: var(--pk-shadow-xs); }
+.pk-document-workspace-state h4 { margin: 0; font-size: var(--pk-font-size-lg); font-weight: var(--pk-font-weight-semibold); line-height: var(--pk-font-line-height-snug); }
+.pk-document-workspace-state p { margin: 0; color: var(--pk-color-fg-muted); font-size: var(--pk-font-size-sm); line-height: var(--pk-font-line-height-relaxed); overflow-wrap: anywhere; }
+.pk-document-workspace-state > .pk-button { margin-block-start: var(--pk-space-1); }
+.pk-document-workspace-state[data-tone="error"] .pk-document-workspace-state-icon { color: var(--pk-color-danger); background: var(--pk-color-danger-bg); }
+.pk-document-workspace-back { display: none; }
+@media (max-width: 640px) {
+  .pk-document-workspace-header { align-items: start; }
+  .pk-document-workspace-panes { display: block; min-height: 0; }
+  .pk-document-workspace-sidebar { padding: var(--pk-space-3); }
+  .pk-document-workspace-detail { padding: var(--pk-space-3); }
+  .pk-document-workspace-detail .pk-document-editor-canvas { padding: var(--pk-space-2); }
+  .pk-document-workspace-detail .pk-document-editor-rich, .pk-document-workspace-detail .pk-document-editor-source, .pk-document-workspace-detail .pk-document-editor-preview { padding: var(--pk-space-3); }
+  .pk-document-workspace-resizer { display: none; }
+  .pk-document-workspace-panes:not([data-detail]) .pk-document-workspace-detail { display: none; }
+  .pk-document-workspace-panes[data-detail] .pk-document-workspace-sidebar { display: none; }
+  .pk-document-workspace-back { display: inline-flex; min-height: var(--pk-layout-touch); padding-inline: var(--pk-space-1); }
+  .pk-document-workspace-context { margin-block-end: var(--pk-space-3); padding-block-end: var(--pk-space-2); }
+  .pk-document-workspace-location { justify-content: end; }
+  .pk-document-workspace-kind { display: none; }
+  .pk-document-workspace-state { min-height: calc(var(--pk-space-16) * 4); padding: var(--pk-space-4); }
+}

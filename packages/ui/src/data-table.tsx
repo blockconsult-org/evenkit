@@ -1,0 +1,280 @@
+"use client";
+
+import { useId, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type ReactNode } from "react";
+import {
+  columnFilteringFeature, createFilteredRowModel, createPaginatedRowModel, createSortedRowModel,
+  filterFn_includesString, globalFilteringFeature, rowPaginationFeature, rowSelectionFeature,
+  rowSortingFeature, sortFn_alphanumeric, sortFn_text, tableFeatures, useTable,
+  type RowSelectionState,
+} from "@tanstack/react-table";
+import { Button } from "./button.js";
+import { classes } from "./classes.js";
+import { DataTableCell } from "./data-table-cell.js";
+import { DataTableRows, type TableRowsHandle } from "./data-table-rows.js";
+import { defaultDataTableLabels, type DataTableLabels } from "./data-table-labels.js";
+import { EmptyState, Spinner } from "./feedback.js";
+import { Input, Label } from "./field.js";
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, CircleAlertIcon, InboxIcon, SearchIcon, XIcon } from "./icons.js";
+import { Pagination } from "./navigation.js";
+import { Checkbox } from "./selection-controls.js";
+import { Select } from "./select.js";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tooltip.js";
+import { BulkActionBar } from "./table-controls.js";
+import type { DataTableRemote } from "./remote-table.js";
+import { defaultTableExpansionLabels, type DataTableExpansion, type DataTableVirtualization } from "./table-expansion.js";
+import { TableWindowControls } from "./table-window-controls.js";
+import { LocaleDirectionProvider, useComponentLabels, useLocale, useLocaleDirection, type KitDirection } from "./localization.js";
+import { formatNumber } from "./formatting-utils.js";
+
+const features = tableFeatures({
+  columnFilteringFeature,
+  globalFilteringFeature,
+  filteredRowModel: createFilteredRowModel(),
+  filterFns: { includesString: filterFn_includesString },
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  sortFns: { alphanumeric: sortFn_alphanumeric, text: sortFn_text },
+  rowPaginationFeature,
+  paginatedRowModel: createPaginatedRowModel(),
+  rowSelectionFeature,
+});
+const defaultPageSizes = [10, 25, 50] as const;
+const noSelection: RowSelectionState = {};
+
+export type DataTableCellOverflow = "truncate" | "wrap";
+
+export interface DataTableColumn<T extends object> {
+  id: string;
+  header: string;
+  /** Primitive value used for sorting, search, and default cell rendering. */
+  accessor: (row: T) => string | number;
+  cell?: (row: T) => ReactNode;
+  align?: "start" | "end";
+  sortable?: boolean;
+  searchable?: boolean;
+  /** Set false for identifying columns that must remain visible. */
+  hideable?: boolean;
+  /** Applies to primitive accessor cells. Custom cell renderers own their content. */
+  overflow?: DataTableCellOverflow;
+}
+
+export interface DataTableSelection<T extends object> {
+  selectedIds: readonly string[];
+  onSelectionChange: (ids: readonly string[]) => void;
+  getRowLabel?: (row: T) => string;
+  actions?: ReactNode;
+  /** Supplying a scope label uses the reusable bulk bar. Selection always contains explicit IDs. */
+  scopeLabel?: string;
+}
+
+/** Client processing by default. In remote mode the host supplies an already processed page. */
+export interface DataTableProps<T extends object> {
+  data: readonly T[];
+  columns: readonly DataTableColumn<T>[];
+  getRowId: (row: T) => string;
+  caption: string;
+  density?: "default" | "compact";
+  searchable?: boolean;
+  searchLabel?: string;
+  /** External search controls can clear their query and restore focus here. */
+  onClearSearch?: () => void;
+  initialPageSize?: number;
+  pageSizeOptions?: readonly number[];
+  selection?: DataTableSelection<T>;
+  loading?: boolean;
+  error?: ReactNode;
+  onRetry?: () => void;
+  emptyTitle?: ReactNode;
+  emptyDescription?: ReactNode;
+  emptyAction?: ReactNode;
+  toolbar?: ReactNode;
+  className?: string;
+  remote?: DataTableRemote;
+  hiddenColumnIds?: readonly string[];
+  /** Change this key when workspace, permission, or filter scope changes. Discards drafts and measurement caches. */
+  contextKey?: string;
+  expansion?: DataTableExpansion<T>;
+  /** Opt in per page. Includes row navigation and a full-page rendering alternative. */
+  virtualization?: DataTableVirtualization;
+  labels?: Partial<DataTableLabels>;
+  dir?: KitDirection;
+}
+
+export function DataTable<T extends object>({
+  data, columns, getRowId, caption, density = "default", searchable = true,
+  searchLabel, onClearSearch, initialPageSize = 10, pageSizeOptions = defaultPageSizes,
+  selection, loading = false, error, onRetry, emptyTitle,
+  emptyDescription, emptyAction, toolbar, className, remote, hiddenColumnIds, contextKey, expansion, virtualization, labels: overrides, dir: suppliedDir,
+}: DataTableProps<T>) {
+  const expansionLabels = useComponentLabels("tableExpansion", defaultTableExpansionLabels);
+  const labels = useComponentLabels("dataTable", defaultDataTableLabels, overrides);
+  const { locale } = useLocale();
+  const configuredDir = useLocaleDirection();
+  const dir = suppliedDir ?? configuredDir;
+  const id = useId();
+  const searchRef = useRef<HTMLInputElement>(null);
+  const searchAreaRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const rowsRef = useRef<TableRowsHandle | null>(null);
+  const scope = contextKey ?? id;
+  const [rendering, setRendering] = useState({ scope, all: false });
+  if (rendering.scope !== scope) setRendering({ scope, all: false });
+  const showAll = rendering.scope === scope && rendering.all;
+  const virtualWindow = showAll ? undefined : virtualization;
+  const paginationRef = useRef<HTMLDivElement>(null);
+  const pageSizeRef = useRef<HTMLButtonElement>(null);
+  const focusedControlRef = useRef<HTMLElement | null>(null);
+  const focusedPageSizePopupRef = useRef(false);
+  const visibleColumns = useMemo(() => {
+    const visible = columns.filter(column => column.hideable === false || !hiddenColumnIds?.includes(column.id));
+    return visible.length > 0 ? visible : columns.slice(0, 1);
+  }, [columns, hiddenColumnIds]);
+  const requestedPageSize = remote?.query.pageSize ?? initialPageSize;
+  const firstPageSize = Number.isInteger(requestedPageSize) && requestedPageSize > 0 ? requestedPageSize : 10;
+  const sizes = useMemo(() => [...new Set([firstPageSize, ...pageSizeOptions.filter((size) => Number.isInteger(size) && size > 0)])].sort((a, b) => a - b), [firstPageSize, pageSizeOptions]);
+  const sizeOptions = useMemo(() => sizes.map((size) => ({ value: String(size), label: formatNumber(size, { locale }) })), [sizes, locale]);
+  const engineColumns = useMemo(() => columns.map((column) => ({
+    id: column.id, header: column.header, accessorFn: column.accessor,
+    enableSorting: column.sortable !== false, enableGlobalFilter: column.searchable !== false, sortDescFirst: false,
+  })), [columns]);
+  const selected = useMemo<RowSelectionState>(() => selection ? Object.fromEntries(selection.selectedIds.map((key) => [key, true])) : noSelection, [selection?.selectedIds]);
+  const table = useTable({
+    features, data, columns: engineColumns, getRowId,
+    initialState: { pagination: { pageIndex: 0, pageSize: firstPageSize } },
+    state: { rowSelection: selected, ...(remote ? { pagination: { pageIndex: remote.query.pageIndex, pageSize: remote.query.pageSize }, globalFilter: remote.query.search, sorting: remote.query.sort ? [{ id: remote.query.sort.id, desc: remote.query.sort.direction === "desc" }] : [] } : {}) },
+    ...(remote ? {
+      manualPagination: true, manualSorting: true, manualFiltering: true, rowCount: remote.total,
+    } : {}),
+    onRowSelectionChange: (updater) => {
+      const next = typeof updater === "function" ? updater(selected) : updater;
+      selection?.onSelectionChange(Object.keys(next).filter((key) => next[key]));
+    },
+    enableRowSelection: selection !== undefined,
+    enableSubRowSelection: false,
+    enableRowRangeSelection: false,
+    enableMultiSort: false,
+    autoResetPageIndex: remote === undefined,
+    globalFilterFn: "includesString",
+  });
+  const rows = table.getRowModel().rows;
+  const total = table.getRowCount();
+  const { pageIndex, pageSize } = table.state.pagination;
+  const search = typeof table.state.globalFilter === "string" ? table.state.globalFilter : "";
+  const hasError = error !== undefined && error !== null && error !== false;
+  const unavailable = loading || hasError;
+  const filteredEmpty = remote ? search.length > 0 : data.length > 0;
+  // TanStack resets an out-of-range page after a dataset change. Do not briefly
+  // report no matches or an impossible range before that reset completes.
+  const lastPage = Math.max(0, Math.ceil(total / pageSize) - 1);
+  const pageResetPending = !unavailable && (remote ? pageIndex > lastPage : total > 0 && rows.length === 0);
+  const controlsDisabled = unavailable || pageResetPending;
+  const selectedCount = Object.keys(selected).length;
+  const columnCount = visibleColumns.length + (selection ? 1 : 0) + (expansion ? 1 : 0);
+  const showRows = !unavailable && !pageResetPending && total > 0;
+  const logicalRowCount = 1 + rows.reduce((count, row) => count + (expansion?.expandedIds.includes(row.id) && expansion.canExpand?.(row.original) !== false ? 2 : 1), 0);
+  function changeSearch(value: string) {
+    if (remote) remote.onQueryChange({ ...remote.query, search: value, pageIndex: 0 });
+    else { table.setGlobalFilter(value); table.firstPage(); }
+  }
+  const resetSearch = () => { if (onClearSearch) { onClearSearch(); return; } searchRef.current?.focus(); changeSearch(""); };
+  useLayoutEffect(() => {
+    if (!remote || unavailable) return;
+    if (remote.query.pageIndex > lastPage) remote.onQueryChange({ ...remote.query, pageIndex: lastPage });
+  }, [remote, unavailable, lastPage]);
+  const range = labels.range(pageIndex * pageSize + 1, pageIndex * pageSize + rows.length, total, locale);
+  const status = loading ? labels.loading : hasError ? labels.unavailable : pageResetPending ? labels.updating : selection ? labels.selectionStatus(range, labels.selectedCount(selectedCount, locale)) : range;
+
+  function trackFocus(event: FocusEvent<HTMLDivElement>) {
+    const target = event.target;
+    const popupId = pageSizeRef.current?.getAttribute("aria-controls");
+    const inPageSizePopup = popupId ? document.getElementById(popupId)?.contains(target) === true : false;
+    const owned = inPageSizePopup || searchAreaRef.current?.contains(target) || scrollRef.current?.contains(target) || paginationRef.current?.contains(target) || target.closest(".pk-data-table-selection-actions, .pk-bulk-action-bar") !== null;
+    focusedControlRef.current = owned ? target : null;
+    focusedPageSizePopupRef.current = inPageSizePopup;
+  }
+
+  function releaseFocus(event: FocusEvent<HTMLDivElement>) {
+    const target = focusedControlRef.current;
+    const closingPopup = focusedPageSizePopupRef.current && pageSizeRef.current?.disabled;
+    if (event.relatedTarget !== null || (target?.isConnected && !target.matches(":disabled") && !closingPopup)) {
+      focusedControlRef.current = null;
+      focusedPageSizePopupRef.current = false;
+    }
+  }
+
+  // Host updates can remove a focused column without changing availability.
+  useLayoutEffect(() => {
+    const previous = focusedControlRef.current;
+    if (!previous) return;
+    function recoverFocus() {
+      if (focusedControlRef.current !== previous) return true;
+      if (previous?.isConnected && !previous.matches(":disabled")) return false;
+      if (document.activeElement === document.body || document.activeElement === previous) scrollRef.current?.focus();
+      focusedControlRef.current = null;
+      focusedPageSizePopupRef.current = false;
+      return true;
+    }
+    if (recoverFocus() || !controlsDisabled || !focusedPageSizePopupRef.current) return;
+    // Select closes its portal after the disabled trigger commits. Watch only
+    // that transition so a removed option cannot leave focus on the document.
+    const observer = new MutationObserver(() => { if (recoverFocus()) observer.disconnect(); });
+    observer.observe(previous.ownerDocument.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  });
+
+  return (
+    <LocaleDirectionProvider dir={dir}><TooltipProvider><div dir={dir} className={classes("pk-data-table", className)} data-density={density} data-remote={remote ? true : undefined} onFocusCapture={trackFocus} onBlurCapture={releaseFocus}>
+      {searchable || toolbar ? (
+        <div className="pk-data-table-toolbar">
+          {searchable ? <div ref={searchAreaRef} className="pk-data-table-search"><Label htmlFor={`${id}-search`}>{searchLabel ?? labels.search}</Label><Input ref={searchRef} id={`${id}-search`} type="search" controlSize="sm" value={search} disabled={!remote && controlsDisabled} placeholder={labels.searchPlaceholder} startAdornment={<SearchIcon size="sm" />} endAdornment={search && (remote || rows.length > 0) ? <Tooltip><TooltipTrigger asChild><Button size="sm" shape="icon" variant="ghost" aria-label={labels.clearSearch} disabled={!remote && controlsDisabled} onClick={resetSearch}><XIcon size="sm" /></Button></TooltipTrigger><TooltipContent>{labels.clearSearch}</TooltipContent></Tooltip> : undefined} onChange={(event) => changeSearch(event.target.value)} /></div> : null}
+          {toolbar ? <div className="pk-data-table-actions">{toolbar}</div> : null}
+        </div>
+      ) : null}
+      {selection && selectedCount > 0 ? selection.scopeLabel ? <BulkActionBar count={selectedCount} scopeLabel={selection.scopeLabel} disabled={controlsDisabled} onClear={() => { scrollRef.current?.focus(); selection.onSelectionChange([]); }}>{selection.actions}</BulkActionBar> : <div className="pk-data-table-selection-bar" role="group" aria-label={labels.selectedRecords}><p>{labels.selectedCount(selectedCount, locale)}</p><fieldset className="pk-data-table-selection-actions" aria-label={labels.bulkActions} disabled={controlsDisabled}>{selection.actions}<Tooltip><TooltipTrigger asChild><Button size="xs" variant="ghost" shape="icon" aria-label={labels.clearSelection} data-table-control="clear-selection" disabled={controlsDisabled} onClick={() => { scrollRef.current?.focus(); selection.onSelectionChange([]); }}><XIcon size="sm" /></Button></TooltipTrigger><TooltipContent>{labels.clearSelection}</TooltipContent></Tooltip></fieldset></div> : null}
+      {virtualization ? <TableWindowControls key={scope} count={showRows ? rows.length : 0} handle={rowsRef} all={showAll}
+        onAllChange={all => setRendering({ scope, all })} disabled={controlsDisabled} labels={virtualization.labels} helpId={`${id}-window-help`} /> : null}
+      <div ref={scrollRef} className="pk-data-table-scroll" tabIndex={0} role="region" aria-label={labels.region(caption)} aria-busy={loading || undefined}
+        data-virtualized={virtualWindow ? true : undefined} aria-describedby={virtualization ? `${id}-window-help` : undefined}
+        style={virtualWindow?.height && Number.isFinite(virtualWindow.height) && virtualWindow.height > 0 ? { maxBlockSize: virtualWindow.height } : undefined}>
+        <table aria-rowcount={virtualization && showRows ? logicalRowCount : undefined}>
+          <caption>{caption}</caption>
+          <thead><tr aria-rowindex={virtualization && showRows ? 1 : undefined}>
+            {expansion ? <th scope="col" className="pk-data-table-expansion"><span className="pk-visually-hidden">{expansion.columnLabel ?? expansionLabels.column}</span></th> : null}
+            {selection ? <th scope="col" className="pk-data-table-selection"><Checkbox className="pk-data-table-checkbox" aria-label={labels.selectPage} checked={table.getIsAllPageRowsSelected() ? true : table.getIsSomePageRowsSelected() ? "indeterminate" : false} onCheckedChange={checked => table.toggleAllPageRowsSelected(checked === true)} disabled={controlsDisabled || rows.length === 0} /></th> : null}
+            {visibleColumns.map((column) => {
+              const engineColumn = table.getColumn(column.id);
+              const sorted = engineColumn?.getIsSorted() ?? false;
+              const sortable = engineColumn?.getCanSort() ?? false;
+              const SortIcon = sorted === "asc" ? ArrowUpIcon : sorted === "desc" ? ArrowDownIcon : ArrowUpDownIcon;
+              return <th key={column.id} scope="col" data-align={column.align ?? "start"} aria-sort={sortable ? sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none" : undefined}>
+                {sortable ? <button className="pk-data-table-sort" type="button" disabled={controlsDisabled} aria-label={labels.sortColumn(column.header)} onClick={() => {
+                  if (remote) remote.onQueryChange({ ...remote.query, pageIndex: 0, sort: sorted === "asc" ? { id: column.id, direction: "desc" } : sorted === "desc" ? null : { id: column.id, direction: "asc" } });
+                  else { engineColumn?.toggleSorting(); table.firstPage(); }
+                }}><span>{column.header}</span><SortIcon size="sm" /></button> : column.header}
+              </th>;
+            })}
+          </tr></thead>
+          {showRows && (expansion || virtualization || contextKey !== undefined) ? <DataTableRows key={scope} rows={rows} columns={visibleColumns} firstColumn={columns[0]} selection={selection} expansion={expansion}
+            virtualization={virtualWindow} indexed={virtualization !== undefined} scope={scope} layoutKey={JSON.stringify([density, locale, dir, visibleColumns.map(column => column.id)])} scroll={scrollRef} handle={rowsRef} selectRowLabel={labels.selectRow} /> : <tbody>
+            {loading || pageResetPending ? <tr><td className="pk-data-table-state-cell" colSpan={columnCount}><div className="pk-data-table-state" aria-hidden="true"><Spinner aria-hidden="true" />{loading ? labels.loading : labels.updating}</div></td></tr>
+              : hasError ? <tr><td className="pk-data-table-state-cell" colSpan={columnCount}><div role="alert"><EmptyState size="sm" icon={<CircleAlertIcon />} title={labels.failedTitle} description={error} action={onRetry ? <Button size="sm" variant="outline" onClick={() => { scrollRef.current?.focus(); onRetry(); }}>{labels.retry}</Button> : undefined} /></div></td></tr>
+                : total === 0 ? <tr><td className="pk-data-table-state-cell" colSpan={columnCount}><EmptyState size="sm" icon={filteredEmpty ? <SearchIcon /> : <InboxIcon />} title={filteredEmpty ? labels.noMatches : emptyTitle === undefined ? labels.emptyTitle : emptyTitle} description={filteredEmpty ? labels.noMatchesDescription : emptyDescription === undefined ? labels.emptyDescription : emptyDescription} action={filteredEmpty ? <Button size="sm" variant="outline" onClick={resetSearch}>{labels.clearSearch}</Button> : emptyAction} /></td></tr>
+                  : rows.map(row => <tr key={row.id} data-selected={row.getIsSelected() || undefined}>
+                    {selection ? <td className="pk-data-table-selection"><Checkbox className="pk-data-table-checkbox" aria-label={labels.selectRow(selection.getRowLabel?.(row.original) ?? String(columns[0]?.accessor(row.original) ?? row.id))} checked={row.getIsSelected()} onCheckedChange={checked => row.toggleSelected(checked === true)} /></td> : null}
+                    {visibleColumns.map(column => <td key={column.id} data-align={column.align ?? "start"}>{column.cell ? <div className="pk-data-table-cell" data-overflow="custom">{column.cell(row.original)}</div> : <DataTableCell value={column.accessor(row.original)} overflow={column.overflow ?? "truncate"} />}</td>)}
+                  </tr>)}
+          </tbody>}
+        </table>
+      </div>
+      <div className="pk-data-table-footer">
+        <p role="status" aria-atomic="true">{status}</p>
+        <div ref={paginationRef} className="pk-data-table-pagination">
+          <div className="pk-data-table-page-size"><Label htmlFor={`${id}-size`}>{labels.rowsPerPage}</Label><Select ref={pageSizeRef} id={`${id}-size`} controlSize="sm" value={String(pageSize)} options={sizeOptions} disabled={controlsDisabled} onValueChange={(value) => { if (remote) remote.onQueryChange({ ...remote.query, pageSize: Number(value), pageIndex: 0 }); else { table.setPageSize(Number(value)); table.firstPage(); } }} /></div>
+          <span>{unavailable ? labels.pageUnavailable : pageResetPending ? labels.updatingPage : labels.page(Math.min(pageIndex + 1, Math.max(1, table.getPageCount())), Math.max(1, table.getPageCount()), locale)}</span>
+          <Pagination compact showStatus={false} page={pageIndex + 1} pageCount={Math.max(1, table.getPageCount())} disabled={controlsDisabled}
+            onPageChange={page => { if (remote) remote.onQueryChange({ ...remote.query, pageIndex: page - 1 }); else table.setPageIndex(page - 1); }} />
+        </div>
+      </div>
+    </div></TooltipProvider></LocaleDirectionProvider>
+  );
+}

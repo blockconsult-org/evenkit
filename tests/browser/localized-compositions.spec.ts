@@ -1,0 +1,53 @@
+import { expect, test } from "@playwright/test";
+
+test("role save retains its draft and request while portal copy and direction change", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/#localization");
+  const section = page.getByRole("region", { name: "Localized composition examples", exact: true });
+  await section.getByRole("checkbox", { name: "Switch to Arabic during the next role save", exact: true }).check();
+  await section.getByRole("checkbox", { name: "Edit records", exact: true }).check();
+  await section.getByRole("button", { name: "Änderungen prüfen", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toHaveAttribute("dir", "ltr");
+  await dialog.getByRole("button", { name: "Rechte speichern", exact: true }).click();
+  await expect(dialog.getByText("Rechte werden gespeichert…", { exact: true })).toBeVisible();
+  await page.clock.runFor(250);
+  await expect(dialog).toHaveAccessibleName("حفظ صلاحيات Project editor؟");
+  await expect(dialog).toHaveAttribute("dir", "rtl");
+  await expect(dialog.getByText("جارٍ حفظ الصلاحيات…", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Edit records", { exact: true })).toBeVisible();
+  await page.clock.runFor(700);
+  await expect(dialog.getByText("تعذر إكمال الإجراء. حاول مرة أخرى.", { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "إلغاء", exact: true })).toBeFocused();
+  await dialog.getByRole("button", { name: "إعادة الحفظ", exact: true }).click();
+  await page.clock.runFor(950);
+  await expect(dialog).not.toBeVisible();
+  await expect(section.getByRole("checkbox", { name: "Edit records", exact: true })).toBeChecked();
+  await expect(section.getByText("تم حفظ الصلاحيات.", { exact: true })).toBeVisible();
+  await expect(section.getByTestId("composition-results")).toHaveText("Role saves: 1. Connections: 0. Cancelled requests: 0.");
+  await section.getByRole("button", { name: "Deutsch", exact: true }).click();
+  await expect(section.getByText("Rechte gespeichert.", { exact: true })).toBeVisible();
+});
+
+test("connection retries and retained notices follow locale without cancelling pending work", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/#localization");
+  const section = page.getByRole("region", { name: "Localized composition examples", exact: true });
+  await section.getByRole("button", { name: "Reconnect", exact: true }).click();
+  await section.getByRole("button", { name: "العربية", exact: true }).click();
+  const banner = section.getByRole("region", { name: "أنت غير متصل", exact: true });
+  await expect(banner.getByRole("button", { name: "Reconnect", exact: true })).toHaveAttribute("aria-busy", "true");
+  await expect(banner.locator('[aria-live="polite"]')).toHaveText("أنت غير متصل جارٍ Reconnect.");
+  await page.clock.runFor(950);
+  await expect(banner.getByText("تعذر تنفيذ الطلب.", { exact: true })).toBeVisible();
+  await section.getByRole("button", { name: "Deutsch", exact: true }).click();
+  const german = section.getByRole("region", { name: "Sie sind offline", exact: true });
+  await expect(german.getByText("Die Anfrage ist fehlgeschlagen.", { exact: true })).toBeVisible();
+  await german.getByRole("button", { name: "Aktion wiederholen", exact: true }).click();
+  await section.getByRole("button", { name: "العربية", exact: true }).click();
+  await page.clock.runFor(950);
+  await expect(banner.locator('[aria-live="polite"]')).toHaveText("أنت غير متصل اكتمل Reconnect.");
+  await expect(section.getByTestId("composition-results")).toHaveText("Role saves: 0. Connections: 1. Cancelled requests: 0.");
+  await section.getByRole("button", { name: "Deutsch", exact: true }).click();
+  await expect(german.locator('[aria-live="polite"]')).toHaveText("Sie sind offline Reconnect abgeschlossen.");
+});

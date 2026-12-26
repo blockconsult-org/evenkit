@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "version": "0.2.1",
+  "distribution": "internal",
+  "packages": [
+    "packages/tokens",
+    "packages/ui",
+    "packages/auth-next"
+  ],
+  "migration": "docs/release-migration-0.2.md",
+  "changes": [
+    {
+      "package": "@evenkit/tokens",
+      "summary": [
+        "Keep token CSS and typed theme values on the same release version as UI consumers."
+      ]
+    },
+    {
+      "package": "@evenkit/ui",
+      "summary": [
+        "Contain invisible native form inputs within checkbox, radio and segmented controls so narrow RTL pages do not scroll horizontally. Preserve submission, validation, keyboard selection and reset behavior."
+      ]
+    },
+    {
+      "package": "@evenkit/auth-next",
+      "summary": [
+        "Align the optional Next authentication adapter with the package release version; its server and client entry points remain separate."
+      ]
+    }
+  ]
+}

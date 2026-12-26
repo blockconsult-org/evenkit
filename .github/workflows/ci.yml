@@ -1,0 +1,165 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  merge_group:
+  workflow_dispatch:
+    inputs:
+      compatibility_scope:
+        description: Catalog Firefox/WebKit scope
+        type: choice
+        options: [critical, full]
+        default: critical
+
+permissions:
+  contents: read
+
+# Superseded PR revisions are obsolete; main and manual runs keep their proof.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+      EVENKIT_AUTH_MODE: demo
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.3"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install locked dependencies
+        run: python3 scripts/ci/measure.py --output .artifacts/ci/install.json -- npm ci --prefer-offline
+      - name: Check timing failure propagation
+        run: python3 -m unittest discover -s scripts/ci -p 'test_*.py'
+      - name: Lint, build packages and unit tests
+        run: python3 scripts/ci/measure.py --output .artifacts/ci/fast.json -- npm run verify:fast
+      - name: Build apps and check all types
+        run: python3 scripts/ci/measure.py --output .artifacts/ci/apps.json -- npm run verify:apps
+      - name: Compile copied examples and blocks
+        run: python3 scripts/ci/measure.py --output .artifacts/ci/examples.json -- npm run verify:examples
+      - name: Registry tests using built packages
+        run: python3 scripts/ci/measure.py --output .artifacts/ci/registry.json -- npm run test:registry:built
+      - name: Install all required browsers
+        run: python3 scripts/ci/measure.py --output .artifacts/ci/browser-install.json -- npx --no-install playwright install --with-deps chromium firefox webkit
+      - name: Verify packed Vite and Next consumers
+        run: python3 scripts/ci/measure.py --output .artifacts/ci/packages.json -- npm run verify:packages
+      - name: Catalog Chromium tests
+        run: python3 scripts/ci/measure.py --output .artifacts/ci/catalog.json -- npm run test:browser
+      - name: Admin Chromium, Firefox and WebKit tests
+        run: python3 scripts/ci/measure.py --output .artifacts/ci/admin.json -- npm run test:admin
+      - name: Retain timing reports and failure traces
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ci-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            .artifacts/ci/*.json
+            .artifacts/catalog-examples.json
+            .artifacts/package-verification.json
+            .artifacts/package-*-browser-failure.*
+            .artifacts/admin-browser-results/
+            test-results/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
+
+  catalog-compat:
+    name: Catalog ${{ matrix.browser }} compatibility
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+      EVENKIT_COMPAT_SCOPE: ${{ inputs.compatibility_scope || 'critical' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.3"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install locked dependencies
+        run: python3 scripts/ci/measure.py --output .artifacts/ci/compat-install.json -- npm ci --prefer-offline
+      - name: Build packages
+        run: python3 scripts/ci/measure.py --output .artifacts/ci/compat-packages.json -- npm run build:packages
+      - name: Build catalog
+        run: python3 scripts/ci/measure.py --output .artifacts/ci/compat-catalog.json -- npm run build --workspace @evenkit/catalog
+      - name: Install selected browser
+        run: python3 scripts/ci/measure.py --output .artifacts/ci/compat-browser-install.json -- npx --no-install playwright install --with-deps ${{ matrix.browser }}
+      - name: Run catalog compatibility checks
+        run: python3 scripts/ci/measure.py --output .artifacts/ci/compat-tests.json -- npx --no-install playwright test -c playwright.compat.config.ts --project=${{ matrix.browser }}
+      - name: Retain compatibility evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: catalog-${{ matrix.browser }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            .artifacts/ci/compat-*.json
+            .artifacts/catalog-compat-report.json
+            .artifacts/catalog-compat-results/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
+
+  visual:
+    name: Reviewed visual baselines
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    container:
+      # Keep this digest and platform aligned with scripts/verification/renderer.json.
+      image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
+      options: --ipc=host
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.3"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install locked dependencies
+        run: python3 scripts/ci/measure.py --output .artifacts/ci/visual-install.json -- npm ci --prefer-offline
+      - name: Build packages
+        run: python3 scripts/ci/measure.py --output .artifacts/ci/visual-packages.json -- npm run build:packages
+      - name: Build catalog
+        run: python3 scripts/ci/measure.py --output .artifacts/ci/visual-catalog.json -- npm run build --workspace @evenkit/catalog
+      - name: Compare reviewed baselines
+        run: python3 scripts/ci/measure.py --output .artifacts/ci/visual-tests.json -- npx --no-install playwright test -c playwright.visual.config.ts
+      - name: Prove visual regression detection
+        run: python3 scripts/ci/measure.py --output .artifacts/ci/visual-guard.json -- node scripts/verification/check-visual-guard.mjs
+      - name: Retain visual evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: visual-baselines-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            .artifacts/ci/visual-*.json
+            .artifacts/visual-report.json
+            .artifacts/visual-results/
+            .artifacts/visual-guard/
+            tests/visual/baselines/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7

@@ -1,0 +1,9 @@
+# Application navigation localization
+
+`AdminShell`, `CommandPalette` and `StepIndicator` use the `adminShell`, `commandPalette` and `stepIndicator` namespaces in `LocaleProvider.messages`. Each accepts partial `labels` overrides. Existing named props, including `AdminShell.navLabel`, `CommandPalette.title` and `StepIndicator`'s `aria-label`, take precedence. Application names, destinations, command descriptions and step names remain host content.
+
+Set `dir` independently of locale. A shell or command palette can override its provider with `ltr`, `rtl` or `auto`; its portal keeps the same scope. With neither a configured provider nor an explicit component direction, native DOM direction continues to inherit. Navbar brand and account controls use the same direction contract. `auto` delegates native direction resolution to the browser and retains the nearest configured direction for primitive keyboard behavior.
+
+Changing language updates sidebar action names and accessible state, command feedback and step status without resetting navigation, search, requests or progress. Command failures supplied as nonempty `Error.message` values remain host text; the built-in fallback translates at render time. Result counts, step markers and grouped navigation counts use the current locale. Command groups keep stable identity when their default heading changes, so a focused result stays mounted.
+
+The ordinary shell preview remains outside a locale provider to exercise inherited DOM direction. The localization catalog adds a separate shell example for live language changes and explicit direction overrides. Focused browser journeys cover retained command requests, focus during a default-group translation, sidebar state, RTL resize keys and a translated open drawer. Server-rendered tests cover instance precedence and numeric formatting. Automated results are recorded by the central verifier; these checks do not replace screen-reader testing.

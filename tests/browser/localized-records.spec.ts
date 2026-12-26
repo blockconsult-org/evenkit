@@ -1,0 +1,61 @@
+import { expect, test } from "@playwright/test";
+
+test("record dashboard and detail use scoped formats with explicit portal direction", async ({ page }) => {
+  await page.goto("/#localization");
+  const region = page.getByRole("region", { name: "Localized record examples", exact: true });
+  const report = region.getByRole("region", { name: "Host report", exact: true });
+  await expect(report).toHaveAttribute("dir", "ltr");
+  await expect(report.getByRole("group", { name: "Berichtszusammenfassung", exact: true }).locator(".pk-statistic-number")).toHaveText("1.234,5");
+  await report.getByRole("combobox", { name: "Host period", exact: true }).click();
+  await expect(page.getByRole("listbox").filter({ hasText: "Host week" })).toHaveAttribute("dir", "ltr");
+  await page.getByRole("option", { name: "Host week", exact: true }).click();
+  const detail = region.locator(".pk-record-detail");
+  await expect(detail).toHaveAttribute("dir", "rtl");
+  await expect(detail).toContainText("Host note");
+  await detail.getByRole("tab", { name: "Aktivität", exact: true }).click();
+  const germanDate = await page.evaluate(() => new Intl.DateTimeFormat("de-DE", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" }).format(new Date("2026-11-19T09:00:00Z")));
+  await expect(detail.locator("time")).toHaveText(germanDate);
+  await expect(detail).toContainText("Host action");
+  await region.getByRole("button", { name: "Use English record labels", exact: true }).click();
+  const englishDate = await page.evaluate(() => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" }).format(new Date("2026-11-19T09:00:00Z")));
+  await expect(detail.locator("time")).toHaveText(englishDate);
+  await expect(report.locator(".pk-statistic-number")).toHaveText("1,234.5");
+  await detail.getByRole("button", { name: "Edit project", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit project", exact: true });
+  await expect(dialog).toHaveCSS("direction", "rtl");
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(detail.getByRole("button", { name: "Edit project", exact: true })).toBeFocused();
+  await detail.getByRole("button", { name: "Back to projects", exact: true }).click();
+  await expect(detail).toHaveCount(0);
+});
+
+test("record saves preserve drafts and pending identity while messages change language", async ({ page }) => {
+  await page.goto("/#localization");
+  await page.clock.install();
+  const region = page.getByRole("region", { name: "Localized record examples", exact: true, includeHidden: true });
+  const list = region.getByRole("region", { name: "Host record list workflow", exact: true, includeHidden: true });
+  await list.getByRole("button", { name: "Edit Host project", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox", { name: "Projektname", exact: true }).fill("Host revised project");
+  await dialog.getByRole("button", { name: "Projekt speichern", exact: true }).click();
+  await expect(dialog.getByRole("status")).toContainText("Projekt wird gespeichert…");
+  // Locale and service settings are host updates while the modal retains focus.
+  await region.getByRole("button", { name: "Use English record labels", exact: true, includeHidden: true }).evaluate(button => (button as HTMLButtonElement).click());
+  await expect(dialog.getByRole("textbox", { name: "Project name", exact: true })).toHaveValue("Host revised project");
+  await expect(dialog.getByRole("status")).toContainText("Saving project…");
+  await page.clock.runFor(1000);
+  await expect(dialog.getByRole("alert")).toContainText("Host save rejected. Your draft is available for retry.");
+  await region.getByRole("checkbox", { name: "Return blank record errors", exact: true, includeHidden: true }).evaluate(control => (control as HTMLElement).click());
+  await dialog.getByRole("button", { name: "Retry save", exact: true }).click();
+  await page.clock.runFor(1000);
+  await expect(dialog.getByRole("alert")).toContainText("The project could not be saved. Try again. Your draft is available for retry.");
+  await region.getByRole("checkbox", { name: "Reject record saves", exact: true, includeHidden: true }).evaluate(control => (control as HTMLElement).click());
+  await dialog.getByRole("button", { name: "Retry save", exact: true }).click();
+  await region.getByRole("button", { name: "Use German record labels", exact: true, includeHidden: true }).evaluate(button => (button as HTMLButtonElement).click());
+  await page.clock.runFor(1000);
+  await expect(dialog).toHaveCount(0);
+  await expect(list.locator(".pk-record-result")).toHaveText("Host revised project gespeichert.");
+  await expect(list.getByRole("button", { name: "Edit Host revised project", exact: true })).toBeFocused();
+  await expect(region.locator(".pk-record-detail")).toContainText("Host revised project");
+  await expect(region.locator(".pk-record-detail")).toContainText("Host note");
+});

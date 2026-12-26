@@ -1,0 +1,90 @@
+.pk-csv-import { container: pk-csv / inline-size; display: grid; gap: var(--pk-space-5); min-width: 0; color: var(--pk-color-fg); }
+.pk-csv-import h2, .pk-csv-import h3, .pk-csv-import p { margin: 0; }
+.pk-csv-import h2 { font-family: var(--pk-font-family-heading); font-size: var(--pk-font-size-xl); line-height: var(--pk-font-line-height-snug); }
+.pk-csv-import h3 { font-size: var(--pk-font-size-lg); line-height: var(--pk-font-line-height-snug); }
+.pk-csv-import > header, .pk-csv-preview { display: grid; gap: var(--pk-space-2); }
+.pk-csv-import > header p, .pk-csv-file-copy p, .pk-csv-mapping > p, .pk-csv-notice, .pk-csv-next p { color: var(--pk-color-fg-muted); font-size: var(--pk-font-size-sm); line-height: var(--pk-font-line-height-normal); }
+.pk-csv-import .pk-step-indicator ol { gap: var(--pk-space-3); }
+.pk-csv-import .pk-step-content { padding-inline: 0; }
+.pk-csv-upload { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--pk-space-4); padding: var(--pk-space-6); border: var(--pk-border-width-hairline) solid var(--pk-color-border); border-radius: var(--pk-radius-lg); background: var(--pk-color-bg-muted); }
+.pk-csv-file-icon { display: grid; place-items: center; width: var(--pk-space-12); height: var(--pk-space-12); border: var(--pk-border-width-hairline) solid var(--pk-color-border); border-radius: var(--pk-radius-lg); color: var(--pk-color-accent); background: var(--pk-color-surface); }
+.pk-csv-file-copy { display: grid; gap: var(--pk-space-1); min-width: 0; }
+.pk-csv-file-copy > strong { font-size: var(--pk-font-size-base); font-weight: var(--pk-font-weight-semibold); overflow-wrap: anywhere; }
+.pk-csv-file-control { grid-column: 1 / -1; min-width: 0; }
+.pk-csv-file-control input[type="file"] { padding: var(--pk-space-2); height: auto; min-height: var(--pk-layout-touch); font-size: var(--pk-font-size-sm); color: var(--pk-color-fg-muted); background: var(--pk-color-surface); }
+.pk-csv-file-control input::file-selector-button { margin-inline-end: var(--pk-space-3); padding: var(--pk-space-2) var(--pk-space-3); border: var(--pk-border-width-hairline) solid var(--pk-color-border-strong); border-radius: var(--pk-radius-sm); color: var(--pk-color-fg); background: var(--pk-color-surface); font: inherit; font-weight: var(--pk-font-weight-medium); cursor: pointer; }
+.pk-csv-file-control input:disabled::file-selector-button { cursor: not-allowed; }
+.pk-csv-file-help { grid-column: 1 / -1; color: var(--pk-color-fg-muted); font-size: var(--pk-font-size-xs); line-height: var(--pk-font-line-height-normal); }
+.pk-csv-upload[data-loaded] { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); padding: var(--pk-space-4); background: var(--pk-color-surface); }
+.pk-csv-upload[data-loaded] .pk-csv-file-control { grid-column: 3; }
+.pk-csv-upload[data-loaded] .pk-csv-file-help { grid-column: 2 / -1; }
+.pk-csv-upload[data-loaded] .pk-csv-file-icon { width: var(--pk-space-10); height: var(--pk-space-10); }
+.pk-csv-upload[data-locked] { grid-template-columns: auto minmax(0, 1fr); padding: var(--pk-space-3) var(--pk-space-4); border-radius: var(--pk-radius-md); }
+.pk-csv-upload[data-locked] .pk-csv-file-control, .pk-csv-upload[data-locked] .pk-csv-file-help { display: none; }
+.pk-csv-upload[data-locked] .pk-csv-file-copy { display: flex; align-items: baseline; justify-content: space-between; gap: var(--pk-space-2) var(--pk-space-4); flex-wrap: wrap; }
+.pk-csv-upload[data-locked] .pk-csv-file-copy > strong { font-size: var(--pk-font-size-sm); }
+.pk-csv-notice { padding-inline-start: var(--pk-space-3); border-inline-start: var(--pk-border-width-thick) solid var(--pk-color-accent); }
+.pk-csv-notice:empty { display: none; }
+.pk-csv-error { display: flex; align-items: flex-start; gap: var(--pk-space-3); padding: var(--pk-space-3) var(--pk-space-4); border: var(--pk-border-width-hairline) solid var(--pk-color-danger); border-radius: var(--pk-radius-md); background: var(--pk-color-danger-bg); color: var(--pk-color-danger); font-size: var(--pk-font-size-sm); }
+.pk-csv-error > svg { flex: none; }
+.pk-csv-mapping-panel { border: var(--pk-border-width-hairline) solid var(--pk-color-border); border-radius: var(--pk-radius-lg); background: var(--pk-color-surface); min-width: 0; }
+.pk-csv-mapping-panel > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--pk-space-4); padding: var(--pk-space-4) var(--pk-space-5); list-style: none; cursor: pointer; border-radius: inherit; }
+.pk-csv-mapping-panel > summary::-webkit-details-marker { display: none; }
+.pk-csv-mapping-panel > summary > span { display: grid; gap: var(--pk-space-1); }
+.pk-csv-mapping-panel > summary strong { font-size: var(--pk-font-size-sm); font-weight: var(--pk-font-weight-semibold); }
+.pk-csv-mapping-panel > summary small { color: var(--pk-color-fg-muted); font-size: var(--pk-font-size-xs); }
+.pk-csv-mapping-panel > summary > svg { flex: none; color: var(--pk-color-fg-muted); }
+.pk-csv-mapping-panel[open] > summary > svg { transform: rotate(180deg); }
+.pk-csv-mapping-panel > summary:focus-visible { outline: var(--pk-border-width-thick) solid var(--pk-color-ring); outline-offset: var(--pk-space-0-5); }
+.pk-csv-mapping { display: grid; gap: var(--pk-space-4); border: 0; border-block-start: var(--pk-border-width-hairline) solid var(--pk-color-border); padding: var(--pk-space-5); margin: 0; min-width: 0; }
+.pk-csv-mapping-headings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--pk-space-4); color: var(--pk-color-fg-muted); font-size: var(--pk-font-size-xs); }
+.pk-csv-mapping-fields { display: grid; border-block-start: var(--pk-border-width-hairline) solid var(--pk-color-border); }
+.pk-csv-mapping-field { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: center; gap: var(--pk-space-4); min-width: 0; padding-block: var(--pk-space-3); border-block-end: var(--pk-border-width-hairline) solid var(--pk-color-border); }
+.pk-csv-mapping label { display: grid; gap: var(--pk-space-2); min-width: 0; font-size: var(--pk-font-size-sm); font-weight: var(--pk-font-weight-medium); }
+.pk-csv-mapping-field label, .pk-csv-duplicate label { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: var(--pk-space-4); }
+.pk-csv-mapping label .pk-select { min-width: 0; }
+.pk-csv-mapping label small { color: var(--pk-color-fg-muted); font-size: var(--pk-font-size-xs); font-weight: var(--pk-font-weight-regular); }
+.pk-csv-mapping-sample { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pk-color-fg-muted); font-size: var(--pk-font-size-xs); }
+.pk-csv-mapping-sample > span { color: var(--pk-color-fg); }
+.pk-csv-duplicate { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: center; gap: var(--pk-space-4); }
+.pk-csv-duplicate > p { color: var(--pk-color-fg-muted); font-size: var(--pk-font-size-xs); }
+.pk-csv-mapping > .pk-button { justify-self: start; }
+.pk-csv-preview { gap: var(--pk-space-4); min-width: 0; }
+.pk-csv-preview .pk-badge-label { white-space: nowrap; }
+.pk-csv-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: var(--pk-border-width-hairline) solid var(--pk-color-border); border-radius: var(--pk-radius-lg); background: var(--pk-color-bg-muted); overflow: hidden; }
+.pk-csv-summary > div { display: grid; gap: var(--pk-space-1); padding: var(--pk-space-4); }
+.pk-csv-summary > div + div { border-inline-start: var(--pk-border-width-hairline) solid var(--pk-color-border); }
+.pk-csv-summary strong { font-size: var(--pk-font-size-2xl); font-weight: var(--pk-font-weight-semibold); line-height: var(--pk-font-line-height-tight); font-variant-numeric: tabular-nums; }
+.pk-csv-summary span { color: var(--pk-color-fg-muted); font-size: var(--pk-font-size-xs); line-height: var(--pk-font-line-height-normal); }
+.pk-csv-summary [data-tone="accent"] strong { color: var(--pk-color-accent); }
+.pk-csv-summary [data-tone="success"] strong { color: var(--pk-color-success); }
+.pk-csv-summary [data-tone="danger"] strong { color: var(--pk-color-danger); }
+.pk-csv-next { display: grid; gap: var(--pk-space-3); padding: var(--pk-space-4); border: var(--pk-border-width-hairline) solid var(--pk-color-border); border-inline-start: var(--pk-border-width-thick) solid var(--pk-color-accent); border-radius: var(--pk-radius-md); background: var(--pk-color-surface); }
+.pk-csv-next[data-state="busy"] { background: var(--pk-color-accent-soft); }
+.pk-csv-next[data-state="complete"] { border-inline-start-color: var(--pk-color-success); }
+.pk-csv-next[data-state="attention"] { border-inline-start-color: var(--pk-color-warning); }
+.pk-csv-next > div:first-child { display: grid; gap: var(--pk-space-1); }
+.pk-csv-next strong { font-size: var(--pk-font-size-sm); font-weight: var(--pk-font-weight-semibold); }
+.pk-csv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pk-space-3); }
+.pk-csv-actions:empty { display: none; }
+.pk-csv-import > .pk-button { justify-self: start; }
+.pk-csv-preview > h3:focus-visible { outline: var(--pk-border-width-thick) solid var(--pk-color-ring); outline-offset: var(--pk-space-1); border-radius: var(--pk-radius-sm); }
+@container pk-csv (max-width: 639px) {
+  .pk-csv-import .pk-step-indicator ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pk-space-3); }
+  .pk-csv-import .pk-step-indicator li { border-inline-start: 0; border-block-start: var(--pk-border-width-thick) solid var(--pk-color-border); padding: var(--pk-space-2) 0 0; }
+  .pk-csv-import .pk-step-indicator li:is([data-state="current"], [data-state="complete"]) { border-color: var(--pk-color-accent); }
+  .pk-csv-import .pk-step-copy { flex-direction: column; gap: var(--pk-space-0-5); }
+  .pk-csv-upload, .pk-csv-upload[data-loaded] { grid-template-columns: auto minmax(0, 1fr); padding: var(--pk-space-4); gap: var(--pk-space-3); }
+  .pk-csv-upload[data-loaded] .pk-csv-file-control, .pk-csv-upload[data-loaded] .pk-csv-file-help { grid-column: 1 / -1; }
+  .pk-csv-mapping-panel > summary, .pk-csv-mapping, .pk-csv-next { padding: var(--pk-space-4); }
+  .pk-csv-mapping-headings { display: none; }
+  .pk-csv-mapping-field, .pk-csv-duplicate { grid-template-columns: minmax(0, 1fr); gap: var(--pk-space-2); }
+  .pk-csv-mapping-field label, .pk-csv-duplicate label { grid-template-columns: minmax(0, 1fr); gap: var(--pk-space-2); }
+  .pk-csv-mapping-fields { border-block-start: 0; }
+  .pk-csv-mapping-field:first-child { padding-block-start: 0; }
+  .pk-csv-upload[data-locked] .pk-csv-file-copy { display: grid; gap: var(--pk-space-1); }
+  .pk-csv-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pk-csv-summary > div:nth-child(3) { border-inline-start: 0; }
+  .pk-csv-summary > div:nth-child(n + 3) { border-block-start: var(--pk-border-width-hairline) solid var(--pk-color-border); }
+  .pk-csv-actions > .pk-button { flex: 1 1 100%; }
+}

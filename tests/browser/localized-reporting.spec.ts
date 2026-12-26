@@ -1,0 +1,52 @@
+import { expect, test } from "@playwright/test";
+
+test("translated charts retain keyboard inspection and matching table values", async ({ page }) => {
+  await page.goto("/#localization");
+  const section = page.getByRole("region", { name: "Localized reporting examples", exact: true });
+  await expect(section.locator(".pk-statistic-number")).toHaveText("1.234,5");
+  const chart = section.getByRole("figure", { name: "Umsatz", exact: true });
+  const interaction = chart.getByRole("group", { name: "Diagramm Umsatz", exact: true });
+  await interaction.focus();
+  await expect(chart.getByRole("tooltip")).toContainText("1.234,5");
+  await interaction.press("ArrowRight");
+  await expect(chart.getByRole("tooltip")).toContainText("Second period");
+  await expect(chart.getByRole("tooltip")).toContainText("Fehlt");
+  await interaction.press("End");
+  await expect(chart.getByRole("tooltip")).toContainText("Third period");
+  await expect(chart.getByRole("tooltip")).toContainText("0 EUR");
+  await interaction.press("Escape");
+  await chart.getByText("Daten anzeigen", { exact: true }).click();
+  const table = chart.getByRole("region", { name: "Daten: Umsatz", exact: true });
+  await expect(table.getByRole("cell", { name: "1.234,5", exact: true })).toBeVisible();
+  await expect(table.getByRole("cell", { name: "Fehlt", exact: true })).toBeVisible();
+  await section.getByRole("button", { name: "Use English reports", exact: true }).click();
+  await expect(section.locator(".pk-statistic-number")).toHaveText("1,234.5");
+  await expect(chart.getByRole("region", { name: "Umsatz: data table", exact: true }).getByRole("cell", { name: "1,234.5", exact: true })).toBeVisible();
+  await expect(section.getByRole("figure", { name: "Revenue trend", exact: true }).getByText("1 missing measurement. Gaps remain unconnected.", { exact: true })).toBeVisible();
+});
+
+test("report direction reaches select portals and export labels update without losing job state", async ({ page }) => {
+  await page.goto("/#localization");
+  const section = page.getByRole("region", { name: "Localized reporting examples", exact: true });
+  const controls = section.locator(".pk-reporting-controls").and(section.getByRole("group", { name: "Berichtsoptionen", exact: true }));
+  await expect(controls).toHaveAttribute("dir", "ltr");
+  await controls.getByRole("combobox", { name: "Report period", exact: true }).click();
+  await expect(page.getByRole("listbox").filter({ hasText: "Month" })).toHaveAttribute("dir", "ltr");
+  await page.getByRole("option", { name: "Month", exact: true }).click();
+  await controls.getByRole("button", { name: "Bericht anwenden", exact: true }).click();
+  await expect(controls.getByRole("status")).toHaveText("Bericht wird aktualisiert…");
+  await section.getByRole("button", { name: "Finish report update", exact: true }).click();
+  const exporting = section.getByRole("group", { name: "Bericht exportieren", exact: true });
+  await exporting.getByRole("button", { name: "Bericht exportieren", exact: true }).click();
+  await expect(exporting.getByRole("progressbar", { name: "Exportfortschritt", exact: true })).toHaveJSProperty("value", 25);
+  await section.getByRole("button", { name: "Use English reports", exact: true }).click();
+  const english = section.getByRole("group", { name: "Export report", exact: true });
+  await expect(english.getByRole("progressbar", { name: "Export progress", exact: true })).toHaveJSProperty("value", 25);
+  await english.getByRole("button", { name: "Cancel export", exact: true }).click();
+  await expect(english.getByRole("button", { name: "Export report", exact: true })).toBeFocused();
+  await english.getByRole("button", { name: "Export report", exact: true }).click();
+  await section.getByRole("button", { name: "Finish sample export", exact: true }).click();
+  await expect(english.getByRole("link", { name: "Download export", exact: true })).toHaveAttribute("download", "localized-report.txt");
+  await section.getByRole("button", { name: "Use German reports", exact: true }).click();
+  await expect(section.getByRole("group", { name: "Bericht exportieren", exact: true }).getByRole("link", { name: "Export herunterladen", exact: true })).toBeVisible();
+});
