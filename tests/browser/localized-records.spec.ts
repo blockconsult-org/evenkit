@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pausePendingClock } from "../verification/pending-clock.js";
 
 test("record dashboard and detail use scoped formats with explicit portal direction", async ({ page }) => {
   await page.goto("/#localization");
@@ -31,12 +32,12 @@ test("record dashboard and detail use scoped formats with explicit portal direct
 
 test("record saves preserve drafts and pending identity while messages change language", async ({ page }) => {
   await page.goto("/#localization");
-  await page.clock.install();
   const region = page.getByRole("region", { name: "Localized record examples", exact: true, includeHidden: true });
   const list = region.getByRole("region", { name: "Host record list workflow", exact: true, includeHidden: true });
   await list.getByRole("button", { name: "Edit Host project", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox", { name: "Projektname", exact: true }).fill("Host revised project");
+  await pausePendingClock(page);
   await dialog.getByRole("button", { name: "Projekt speichern", exact: true }).click();
   await expect(dialog.getByRole("status")).toContainText("Projekt wird gespeichert…");
   // Locale and service settings are host updates while the modal retains focus.
@@ -53,6 +54,7 @@ test("record saves preserve drafts and pending identity while messages change la
   await dialog.getByRole("button", { name: "Retry save", exact: true }).click();
   await region.getByRole("button", { name: "Use German record labels", exact: true, includeHidden: true }).evaluate(button => (button as HTMLButtonElement).click());
   await page.clock.runFor(1000);
+  await page.clock.resume();
   await expect(dialog).toHaveCount(0);
   await expect(list.locator(".pk-record-result")).toHaveText("Host revised project gespeichert.");
   await expect(list.getByRole("button", { name: "Edit Host revised project", exact: true })).toBeFocused();

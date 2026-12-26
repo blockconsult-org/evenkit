@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pausePendingClock } from "../verification/pending-clock.js";
 
 test("chat language changes retain drafts and pending response while source portals follow direction", async ({ page }) => {
   await page.goto("/#localization");
@@ -19,13 +20,14 @@ test("chat language changes retain drafts and pending response while source port
   await expect(chat.getByRole("textbox", { name: "Message", exact: true })).toHaveValue("Retained host draft");
   await expect(chat.getByText("Host brief.pdf", { exact: true })).toBeVisible();
   await expect(chat.getByText("Attachment unavailable", { exact: true })).toBeVisible();
-  await page.clock.install();
+  await pausePendingClock(page);
   await chat.getByRole("button", { name: "Send message", exact: true }).click();
   await expect(chat.locator(".pk-chat-responding")).toHaveText("Assistant is responding");
   await chat.getByRole("textbox", { name: "Message", exact: true }).fill("Next host draft");
   await chat.getByRole("button", { name: "Use German chat labels", exact: true }).click();
   await expect(chat.locator(".pk-chat-responding")).toHaveText("Antwort wird vorbereitet…");
   await page.clock.runFor(1000);
+  await page.clock.resume();
   await expect(chat.locator('.pk-chat-message[data-role="assistant"]').last()).toContainText("Host response completed.");
   await expect(chat.getByRole("textbox", { name: "Nachricht", exact: true })).toHaveValue("Next host draft");
   await chat.getByRole("button", { name: "Chat schließen", exact: true }).click();

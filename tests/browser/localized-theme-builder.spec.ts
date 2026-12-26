@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pausePendingClock } from "../verification/pending-clock.js";
 
 test("theme diagnostics, palette names and scoped direction update without losing invalid drafts", async ({ page }) => {
   await page.goto("/#localization");
@@ -50,8 +51,7 @@ test("theme import feedback and pending copy results follow the current language
   await region.getByRole("button", { name: "Use English theme labels", exact: true }).click();
   await expect(builder.getByRole("alert")).toHaveText("Enter valid JSON for a complete brand.");
   await expect(builder.getByRole("textbox", { name: "Brand JSON", exact: true })).toHaveValue("{");
-  await page.clock.install({ time: new Date("2026-10-25T08:00:00Z") });
-  await page.clock.pauseAt(new Date("2026-10-25T09:00:00Z"));
+  await pausePendingClock(page);
   await builder.getByRole("button", { name: "Copy JSON", exact: true }).click();
   await expect(builder.getByText("Copying…", { exact: true })).toBeVisible();
   await region.getByRole("button", { name: "Use German theme labels", exact: true }).click();

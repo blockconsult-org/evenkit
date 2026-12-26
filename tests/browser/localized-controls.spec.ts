@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pausePendingClock } from "../verification/pending-clock.js";
 
 test("scoped form labels reach choice portals and explicit direction controls keyboard order", async ({ page }) => {
   await page.goto("/#localization");
@@ -30,8 +31,7 @@ test("OTP validation and pending copy announcements follow a language switch", a
   await form.getByRole("button", { name: "Check access code", exact: true }).click();
   await expect(form.getByRole("alert")).toHaveText("Geben Sie einen 4-stelligen Code ein.");
   await expect(form.getByRole("textbox")).toHaveAttribute("dir", "ltr");
-  await page.clock.install({ time: new Date("2026-10-25T08:00:00Z") });
-  await page.clock.pauseAt(new Date("2026-10-25T09:00:00Z"));
+  await pausePendingClock(page);
   await region.getByRole("button", { name: "Kopieren", exact: true }).click();
   await expect(region.getByText("Wird kopiert…", { exact: true })).toBeVisible();
   await region.getByRole("button", { name: "Use English form labels", exact: true }).click();

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pausePendingClock } from "../verification/pending-clock.js";
 
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a2ioAAAAASUVORK5CYII=", "base64");
 
@@ -26,11 +27,11 @@ test("profile block keeps drafts and translates retained failures and save feedb
 });
 
 test("avatar block keeps the selected file and translates saved acknowledgement across remount", async ({ page }) => {
-  await page.clock.install();
   await page.goto("/#localization");
   const example = page.getByRole("region", { name: "Localized registry examples", exact: true });
   const block = example.getByRole("region", { name: "Localized avatar block", exact: true });
   await block.getByLabel("Bild wählen", { exact: true }).setInputFiles({ name: "Host avatar.png", mimeType: "image/png", buffer: png });
+  await pausePendingClock(page);
   await block.getByRole("button", { name: "Bild speichern", exact: true }).click();
   await example.getByRole("button", { name: "العربية", exact: true }).click();
   await expect(block.getByRole("list", { name: "الصورة المحددة", exact: true })).toContainText("Host avatar.png");
@@ -47,7 +48,6 @@ test("avatar block keeps the selected file and translates saved acknowledgement 
 });
 
 test("document block keeps pending removal and restores the same IDs across languages", async ({ page }) => {
-  await page.clock.install();
   await page.goto("/#localization");
   const example = page.getByRole("region", { name: "Localized registry examples", exact: true });
   const block = example.getByRole("region", { name: "Localized document block", exact: true });
@@ -55,6 +55,7 @@ test("document block keeps pending removal and restores the same IDs across lang
   await block.getByRole("checkbox", { name: "Auswählen Host notes.txt", exact: true }).check();
   await block.getByRole("button", { name: "Auswahl entfernen", exact: true }).click();
   const dialog = page.getByRole("dialog");
+  await pausePendingClock(page);
   await dialog.getByRole("button", { name: "Einträge entfernen", exact: true }).click();
   await page.clock.runFor(250);
   await expect(dialog).toHaveAttribute("dir", "rtl");

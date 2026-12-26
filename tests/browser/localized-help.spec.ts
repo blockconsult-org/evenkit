@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pausePendingClock } from "../verification/pending-clock.js";
 
 test("search and article diagnostics retranslate without reloading or replacing the query", async ({ page }) => {
   await page.goto("/#localization");
@@ -29,7 +30,7 @@ test("support drafts, pending failures and cancellation notices survive language
   await form.getByRole("textbox", { name: "Subject", exact: true }).fill("Project files");
   const message = form.getByRole("textbox", { name: "How can we help?", exact: true });
   await message.fill("Please help with the project upload.");
-  await page.clock.install();
+  await pausePendingClock(page);
   await form.getByRole("button", { name: "Send request", exact: true }).click();
   await region.getByRole("button", { name: "Translate help controls" }).click();
   await expect(form.getByRole("button", { name: "Senden abbrechen", exact: true })).toBeVisible();
@@ -71,7 +72,7 @@ test("delayed search, article and support success respect focus moved outside th
   const outside = region.getByRole("button", { name: "Translate help controls" });
   await expect(search.locator(".pk-search-results").getByRole("status")).toHaveText("2 results");
   await region.getByRole("button", { name: "Allow help success" }).click();
-  await page.clock.install();
+  await pausePendingClock(page);
   await search.getByRole("button", { name: "Next page", exact: true }).click();
   await outside.focus();
   await page.clock.runFor(700);

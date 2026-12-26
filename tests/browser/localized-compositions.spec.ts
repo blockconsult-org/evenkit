@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pausePendingClock } from "../verification/pending-clock.js";
 
 test("role save retains its draft and request while portal copy and direction change", async ({ page }) => {
   await page.clock.install();
@@ -30,9 +31,9 @@ test("role save retains its draft and request while portal copy and direction ch
 });
 
 test("connection retries and retained notices follow locale without cancelling pending work", async ({ page }) => {
-  await page.clock.install();
   await page.goto("/#localization");
   const section = page.getByRole("region", { name: "Localized composition examples", exact: true });
+  await pausePendingClock(page);
   await section.getByRole("button", { name: "Reconnect", exact: true }).click();
   await section.getByRole("button", { name: "العربية", exact: true }).click();
   const banner = section.getByRole("region", { name: "أنت غير متصل", exact: true });

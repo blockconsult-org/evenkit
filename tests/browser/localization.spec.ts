@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pausePendingClock } from "../verification/pending-clock.js";
 
 test("language changes retain drafts and retranslate pending and completed announcements", async ({ page }) => {
   await page.goto("/#localization");
@@ -10,7 +11,7 @@ test("language changes retain drafts and retranslate pending and completed annou
   await expect(workspace.getByRole("textbox", { name: "Projektname", exact: true })).toHaveValue("A preserved draft");
   await expect(page.getByTestId("localized-number")).toHaveText("1.234,5");
   await expect(page.getByTestId("nested-labels")).toHaveText("Für die Zustellung benötigt · Empfohlen");
-  await page.clock.install();
+  await pausePendingClock(page);
   await workspace.getByRole("button", { name: "Vollständigen Projektnamen speichern", exact: true }).click();
   await expect(workspace.locator(".pk-inline-edit-status")).toHaveText("Änderungen werden gespeichert…");
   await language.getByRole("button", { name: "العربية", exact: true }).click();
@@ -20,7 +21,7 @@ test("language changes retain drafts and retranslate pending and completed annou
   await expect(workspace.locator(".pk-inline-edit-value")).toHaveText("A preserved draft");
   await expect(workspace.locator(".pk-inline-edit-status")).toHaveText("تم حفظ التغييرات.");
   await workspace.getByRole("button", { name: "إضافة جهة اتصال", exact: true }).click();
-  await language.getByRole("button", { name: "Deutsch", exact: true }).click();
+  await language.getByRole("button", { name: "Deutsch", exact: true }).press("Enter");
   await expect(workspace.locator(".pk-repeatable-status")).toHaveText("Kontakte werden aktualisiert…");
   await page.clock.fastForward(1000);
   await expect(workspace.locator(".pk-repeatable-status")).toHaveText("Kontakt 2 hinzugefügt.");

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pausePendingClock } from "../verification/pending-clock.js";
 
 test("document editor preserves drafts while pending saves, feature warnings and link errors change language", async ({ page }) => {
   await page.goto("/#localization");
@@ -10,7 +11,7 @@ test("document editor preserves drafts while pending saves, feature warnings and
   await expect(editor.getByText("This document contains images. Use Markdown mode to preserve these features.", { exact: true })).toBeVisible();
   await region.getByRole("button", { name: "Use German document labels", exact: true }).click();
   await editor.getByRole("textbox", { name: "Markdown-Quelle", exact: true }).fill("Host edited Markdown.");
-  await page.clock.install();
+  await pausePendingClock(page);
   await editor.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(editor.getByRole("status")).toHaveText("Wird gespeichert…");
   await region.getByRole("button", { name: "Use English document labels", exact: true }).click();

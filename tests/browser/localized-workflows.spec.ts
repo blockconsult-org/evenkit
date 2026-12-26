@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pausePendingClock } from "../verification/pending-clock.js";
 
 test("RTL board moves and rollback notices follow live language without resetting list order", async ({ page }) => {
   await page.goto("/#localization");
@@ -6,7 +7,7 @@ test("RTL board moves and rollback notices follow live language without resettin
   const board = region.getByRole("region", { name: "Host work board", exact: true });
   const queued = board.getByRole("region", { name: "Host queued", exact: true });
   const review = board.getByRole("region", { name: "Host review", exact: true });
-  await page.clock.install();
+  await pausePendingClock(page);
   await queued.getByRole("button", { name: "Host research verschieben", exact: true }).focus();
   await page.keyboard.press("Alt+ArrowLeft");
   await expect(review.getByRole("button", { name: "Host research verschieben", exact: true })).toBeFocused();
@@ -84,7 +85,7 @@ test("CSV validation and reports retranslate while host failures and formula pro
   await expect(flow).toContainText("Host name fehlt.");
   await region.getByRole("button", { name: "Use English workflow labels", exact: true }).click();
   await expect(flow).toContainText("Host name is required.");
-  await page.clock.install();
+  await pausePendingClock(page);
   await flow.getByRole("button", { name: "Import valid rows", exact: true }).click();
   await expect(flow.locator(".pk-csv-notice")).toHaveText("Importing rows…");
   await region.getByRole("button", { name: "Use German workflow labels", exact: true }).click();
