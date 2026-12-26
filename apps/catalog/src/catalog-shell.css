@@ -16,8 +16,8 @@
 }
 /* A fixed launcher in the opposite direction would sit underneath the catalog rail. */
 @container pk-admin (width > 768px) {
-  :root:not([dir="rtl"]) .catalog-app .pk-chat-launcher[dir="rtl"],
-  :root[dir="rtl"] .catalog-app .pk-chat-launcher[dir="ltr"] {
+  .catalog-app:dir(ltr) .pk-chat-launcher:dir(rtl),
+  .catalog-app:dir(rtl) .pk-chat-launcher:dir(ltr) {
     inset-inline-end: calc(var(--pk-admin-sidebar-width) + var(--pk-space-6));
   }
 }
