@@ -132,11 +132,24 @@ export function AdminShell({ brand, compactBrand, navigation, header, children, 
     const header = headerRef.current;
     const content = contentRef.current;
     if (!header || !content) return;
-    const measure = () => content.style.setProperty("--pk-admin-header-height", `${header.getBoundingClientRect().height}px`);
+    const measure = () => {
+      const height = `${header.getBoundingClientRect().height}px`;
+      if (content.style.getPropertyValue("--pk-admin-header-height") !== height) {
+        content.style.setProperty("--pk-admin-header-height", height);
+      }
+    };
     measure();
-    const observer = new ResizeObserver(measure);
+    // Let the header finish wrapping before updating all content scroll offsets.
+    let frame: number | undefined;
+    const observer = new ResizeObserver(() => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    });
     observer.observe(header);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      if (frame !== undefined) cancelAnimationFrame(frame);
+    };
   }, []);
 
   useLayoutEffect(() => {

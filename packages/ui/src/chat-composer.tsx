@@ -52,12 +52,21 @@ export function ChatComposer({ value, onValueChange, onSend, onStop, status, lab
     const textarea = textareaRef.current;
     if (!textarea) return;
     let previousWidth = textarea.getBoundingClientRect().width;
+    let frame: number | undefined;
     const observer = new ResizeObserver(() => {
       const width = textarea.getBoundingClientRect().width;
-      if (width !== previousWidth) { previousWidth = width; resizeTextarea(); }
+      if (width === previousWidth) return;
+      previousWidth = width;
+      // Changing the observed textarea's height during delivery can trigger a
+      // resize loop. Measure the final wrapped text on the next frame instead.
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(resizeTextarea);
     });
     observer.observe(textarea);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      if (frame !== undefined) cancelAnimationFrame(frame);
+    };
   }, [resizeTextarea, textareaRef]);
 
   function send() {
