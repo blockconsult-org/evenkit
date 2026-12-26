@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, useTransition } from "react";
+import { lazy, Suspense, useEffect, useState, useTransition, type ReactNode } from "react";
 import {
   ArrowRightIcon, Button, ButtonLink, ChevronRightIcon, CodeXmlIcon,
   CopyAction, DropdownMenu, DropdownMenuContent, DropdownMenuItem,
@@ -6,7 +6,8 @@ import {
   SearchIcon, ShapesIcon, Spinner, SunIcon, Tabs, TabsContent, TabsList, TabsTrigger, TypeIcon,
 } from "@evenkit/ui";
 import { isSearchShortcut, SearchShortcut, SiteBrand, SiteNavigation, siteLinks } from "./site-navigation";
-import { projectUrl, SiteFooter } from "./site-footer";
+import { SiteFooter } from "./site-footer";
+import { projectUrl, type Policy } from "./site-info";
 import { Playground } from "./homepage-playground";
 import type { CatalogPreferences } from "./use-catalog-preferences";
 import "./homepage.css";
@@ -245,16 +246,24 @@ function GettingStarted({ theme, mode, shape }: Pick<CatalogPreferences, "theme"
   </section>;
 }
 
-export function Homepage(preferences: CatalogPreferences) {
-  return <div className="home-page" id="home" data-appearance={preferences.mode}>
-    <a className="home-skip" href="#home-main">Skip to content</a>
-    <Header {...preferences} />
-    <main id="home-main" tabIndex={-1}>
-      <Hero />
-      <Playground {...preferences} />
-      <Library />
-      <GettingStarted {...preferences} />
-    </main>
-    <SiteFooter home mode={preferences.mode} />
+export function SiteLayout({ children, page, mode, onToggleAppearance }: Pick<CatalogPreferences, "mode" | "onToggleAppearance"> & {
+  children: ReactNode;
+  page?: Policy["id"];
+}) {
+  const mainId = page ?? "home-main";
+  return <div className="home-page" id={page ? undefined : "home"} data-appearance={mode}>
+    <a className="home-skip" href={`#${mainId}`}>Skip to content</a>
+    <Header mode={mode} onToggleAppearance={onToggleAppearance} />
+    <main id={mainId} tabIndex={-1}>{children}</main>
+    <SiteFooter topHref={page ? `#${page}` : "#home"} mode={mode} />
   </div>;
+}
+
+export function Homepage(preferences: CatalogPreferences) {
+  return <SiteLayout {...preferences}>
+    <Hero />
+    <Playground {...preferences} />
+    <Library />
+    <GettingStarted {...preferences} />
+  </SiteLayout>;
 }

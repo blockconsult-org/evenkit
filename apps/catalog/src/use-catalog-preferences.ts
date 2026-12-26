@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { shapeNames, themeNames, type ColorMode, type Shape, type ThemeName } from "@evenkit/tokens";
+import { savePreference } from "./site-storage";
 
 const appearances = ["system", "light", "dark"] as const;
 type Appearance = (typeof appearances)[number];
@@ -21,6 +22,7 @@ export interface CatalogPreferences {
   onThemeChange: (theme: ThemeName) => void;
   onShapeChange: (shape: Shape) => void;
   onToggleAppearance: () => void;
+  onResetPreferences: () => void;
 }
 
 export function useCatalogPreferences(): CatalogPreferences {
@@ -41,22 +43,23 @@ export function useCatalogPreferences(): CatalogPreferences {
     document.documentElement.dataset.kitTheme = theme;
     if (appearance === "system") delete document.documentElement.dataset.kitMode;
     else document.documentElement.dataset.kitMode = appearance;
-    try {
-      localStorage.setItem("evenkit.catalog.theme", theme);
-      localStorage.setItem("evenkit.catalog.appearance", appearance);
-    } catch {
-      // Preferences still apply when browser storage is unavailable.
-    }
-  }, [theme, appearance]);
-
-  useEffect(() => {
     document.documentElement.dataset.kitShape = shape;
-    try {
-      localStorage.setItem("evenkit.catalog.shape", shape);
-    } catch {
-      // Corner preferences still apply when browser storage is unavailable.
-    }
-  }, [shape]);
+  }, [theme, appearance, shape]);
 
-  return { theme, mode, shape, onThemeChange: setTheme, onShapeChange: setShape, onToggleAppearance: () => setAppearance(mode === "light" ? "dark" : "light") };
+  // Browsing, including following the system appearance, should not write defaults.
+  return {
+    theme, mode, shape,
+    onThemeChange(value) { setTheme(value); savePreference("theme", value); },
+    onShapeChange(value) { setShape(value); savePreference("shape", value); },
+    onToggleAppearance() {
+      const next = mode === "light" ? "dark" : "light";
+      setAppearance(next);
+      savePreference("appearance", next);
+    },
+    onResetPreferences() {
+      setTheme("neutral");
+      setShape("rounded");
+      setAppearance("system");
+    },
+  };
 }

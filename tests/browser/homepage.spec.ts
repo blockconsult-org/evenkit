@@ -12,8 +12,9 @@ test("the homepage and catalog share Block Consult attribution, policies and pro
     await footer.scrollIntoViewIfNeeded();
     await expect(footer).toContainText("A service provided for free by Block Consult GmbH.");
     await expect(footer.getByRole("link", { name: "GitHub", exact: true })).toHaveAttribute("href", "https://github.com/blockconsult-org/evenkit");
-    for (const [name, slug] of [["Block Consult", ""], ["Privacy policy", "privacy"], ["Cookie policy", "cookie-policy"], ["Legal notice", "legal"]] as const) {
-      await expect(footer.getByRole("link", { name, exact: true })).toHaveAttribute("href", `https://www.blockconsult.org/${slug}`);
+    await expect(footer.getByRole("link", { name: "Block Consult", exact: true })).toHaveAttribute("href", "https://www.blockconsult.org/");
+    for (const [name, slug] of [["Privacy policy", "privacy"], ["Cookie policy", "cookie-policy"], ["Legal notice", "legal"]] as const) {
+      await expect(footer.getByRole("link", { name, exact: true })).toHaveAttribute("href", `#${slug}`);
     }
     await expect(logo).toHaveAttribute("src", "/blockconsult-logo-light.png");
     await logo.evaluate(image => (image as HTMLImageElement).decode());

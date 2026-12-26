@@ -11,6 +11,7 @@ import { catalogSections, navigationIcons, sectionForEntry } from "./catalog-nav
 import { Directory, EntryPager, SearchResults, SectionPage } from "./catalog-directory";
 import { isSearchShortcut, SearchShortcut, SiteBrand, SiteNavigation } from "./site-navigation";
 import { readPreference, type CatalogPreferences } from "./use-catalog-preferences";
+import { savePreference } from "./site-storage";
 import "./catalog-shell.css";
 
 const sidebarStates = ["expanded", "collapsed", "hidden"] as const;
@@ -88,14 +89,10 @@ export function CatalogShell({ preferences, children }: CatalogShellProps) {
     setQuery("");
   }
 
-  useEffect(() => {
-    try {
-      localStorage.setItem("evenkit.catalog.sidebar", sidebarState);
-      localStorage.setItem("evenkit.catalog.sections", JSON.stringify(expandedSections));
-    } catch {
-      // Navigation still works when browser storage is unavailable.
-    }
-  }, [sidebarState, expandedSections]);
+  function chooseSections(next: string[]) {
+    setExpandedSections(next);
+    savePreference("sections", JSON.stringify(next));
+  }
 
   useEffect(() => {
     const change = () => {
@@ -150,7 +147,7 @@ export function CatalogShell({ preferences, children }: CatalogShellProps) {
       id: group.id, label: group.label, icon: group.icon, items,
       ...(!searching ? {
         expanded: expandedSections.includes(group.id),
-        onExpandedChange: (open: boolean) => setExpandedSections(current => open ? [...current, group.id] : current.filter(id => id !== group.id)),
+        onExpandedChange: (open: boolean) => chooseSections(open ? [...expandedSections, group.id] : expandedSections.filter(id => id !== group.id)),
       } : {}),
     }] : [];
   });
@@ -162,7 +159,7 @@ export function CatalogShell({ preferences, children }: CatalogShellProps) {
 
   const toggleLabel = expandedSections.length ? "Collapse all sections" : "Expand all sections";
   const toggleSections = <button type="button" className="catalog-group-toggle" aria-label={toggleLabel}
-    onClick={() => setExpandedSections(expandedSections.length ? [] : catalogSections.map(group => group.id))}>
+    onClick={() => chooseSections(expandedSections.length ? [] : catalogSections.map(group => group.id))}>
     {expandedSections.length ? <ListCollapseIcon /> : <ChevronsUpDownIcon />}<span>{toggleLabel}</span>
   </button>;
 
@@ -179,7 +176,7 @@ export function CatalogShell({ preferences, children }: CatalogShellProps) {
       <OverviewLink path={path} compact />
     </div>}
     sidebarState={sidebarState}
-    onSidebarStateChange={setSidebarState}
+    onSidebarStateChange={next => { setSidebarState(next); savePreference("sidebar", next); }}
     navigation={navigation}
     {...(active && !searching ? { activeItemId: active.id } : {})}
     renderLink={renderLink}

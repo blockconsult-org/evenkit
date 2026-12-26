@@ -14,6 +14,13 @@
   z-index: var(--pk-z-index-base);
   padding: 32px var(--pk-space-10) var(--pk-space-10);
 }
+/* A fixed launcher in the opposite direction would sit underneath the catalog rail. */
+@container pk-admin (width > 768px) {
+  :root:not([dir="rtl"]) .catalog-app .pk-chat-launcher[dir="rtl"],
+  :root[dir="rtl"] .catalog-app .pk-chat-launcher[dir="ltr"] {
+    inset-inline-end: calc(var(--pk-admin-sidebar-width) + var(--pk-space-6));
+  }
+}
 .catalog-app > .pk-admin-frame > .pk-admin-workspace > .pk-admin-header {
   min-height: calc(var(--catalog-bar) + 1px);
   padding: var(--pk-space-2) var(--pk-space-10) var(--pk-space-2) var(--pk-space-6);
