@@ -306,7 +306,7 @@ test("custom tooltip preserves descriptions, dismisses with Escape, and wraps wi
   await expect(longTip).toHaveCount(0);
 });
 
-test("shared tooltips preserve toolbar and table icon actions", async ({ page }) => {
+test("shared tooltips preserve toolbar and table icon actions", async ({ page, browserName }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/#data-table");
@@ -326,7 +326,8 @@ test("shared tooltips preserve toolbar and table icon actions", async ({ page })
   await pageSize.scrollIntoViewIfNeeded();
   await pageSize.focus();
   await expect(table.getByRole("button", { name: "Previous page", exact: true })).toBeDisabled();
-  await pageSize.press("Tab");
+  // On macOS, WebKit uses Option+Tab to include buttons in sequential navigation.
+  await pageSize.press(browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab");
   await expect(next).toBeFocused();
   await expect(tooltipSurface(page, "Next page")).toBeVisible();
   await expect(next).toHaveAccessibleDescription("Next page");
